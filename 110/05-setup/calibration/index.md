@@ -46,14 +46,19 @@ current gains the bandwidth gives are saved with the calibration.
     puts the limit that was in force back when it ends; firmware 107 and older left 1600 mA in force (known issue
     KI-2).
 
-## 1. Restore the defaults
+## 1. Check the stored settings 
 
-The EEPROM of a new driver, or of one that ran another motor, can hold values that do not fit: another motor's
-parameters, or junk that shows as `-1` in `#Info`. Calibration starts from what is there, so start from the factory
-values.
+If the board has only its bootloader, [flash the Spectral Micro application](https://docs.source-robotics.com/Spectral-BLDC-docs/110/07-firmware/update/) first.
+At first boot this firmware initializes blank motor settings. On a new board with blank EEPROM, go straight to
+the matching preset below, then calibrate.
+
+Flashing an application preserves the separate EEPROM. If the driver ran another motor, its settings and
+compensation tables may still be present. Before discarding that setup, note the hardware version and batch date from
+`#Info`. Use the board label or provisioning record for its serial number. Send `#Default` before applying the new preset.
+Also use this procedure if old motor settings are implausible, such as a negative pole-pair count.
 
 === "Motor GUI"
-    *Default* in the settings.
+    For a deliberate reset, connect over UART. In **Calibration**, click **#Default** and confirm.
 
 === "Terminal"
     ```
@@ -213,7 +218,7 @@ shaft between calibration and use: fix the magnet and calibrate again.
 | `Commutation/alignment check failed!` | the motor did not respond to the current command: a phase open, `#Iqoffset` set too low, a magnet that slips. Run `#Cal` again. Firmware 101 printed `Phase order is wrong! Switch motor phases and try again!` here; since 105 the wiring is compensated and swapping wires does not help |
 | `Cal: not started, the E-stop is latched (#Clear first)`, or `Stopped by an E-stop: #Clear, then calibrate again.` after `Calibration failed!` | an E-stop is latched or ended the calibration: `#Clear`, then `#Cal`; the alignment starts again from its first stage |
 | the routine stops in a step and prints nothing more | stop it with `#Close` (firmware 110) or reset the driver (`#Reset`), and try again |
-| success, but the LED stays on and no error is reported | `#Info` shows `-1` somewhere: the EEPROM holds a value from an older release ([The check at power-up](https://docs.source-robotics.com/Spectral-BLDC-docs/110/05-setup/saving/#the-check-at-power-up)); restore the defaults and calibrate again |
+| success, but the LED stays on and no error is reported | Check the calibration state and motor parameters with `#Info`. Older firmware can leave implausible motor settings, such as a negative pole-pair count. In that case, [restore defaults](#1-restore-the-defaults), reapply the preset and calibrate again. An unwritten hardware version or batch date can read `-1` on a healthy new board. See [the check at power-up](https://docs.source-robotics.com/Spectral-BLDC-docs/110/05-setup/saving/#the-check-at-power-up). |
 | the resistance, KV or Kt look wrong | the supply was not 24 V, or the motor is one of the uneven ones; see the note above |
 
 Calibration runs over the serial connection only: a terminal, or Motor GUI over the serial adapter, not over CAN.

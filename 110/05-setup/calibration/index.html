@@ -1231,7 +1231,7 @@
   <a href="#1-restore-the-defaults" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Restore the defaults
+        1. Check the stored settings
       
     </span>
   </a>
@@ -2191,7 +2191,7 @@
   <a href="#1-restore-the-defaults" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Restore the defaults
+        1. Check the stored settings
       
     </span>
   </a>
@@ -2446,14 +2446,18 @@ up to 1250 mA while it measures Kt and KV and with <code>#Iqoffset</code> while 
 puts the limit that was in force back when it ends; firmware 107 and older left 1600 mA in force (known issue
 KI-2).</p>
 </div>
-<h2 id="1-restore-the-defaults">1. Restore the defaults<a class="headerlink" href="#1-restore-the-defaults" title="Permanent link">&para;</a></h2>
-<p>The <abbr title="the non-volatile memory on the driver that holds its configuration">EEPROM</abbr> of a new driver, or of one that ran another motor, can hold values that do not fit: another motor's
-parameters, or junk that shows as <code>-1</code> in <code>#Info</code>. Calibration starts from what is there, so start from the factory
-values.</p>
+<h2 id="1-restore-the-defaults">1. Check the stored settings<a class="headerlink" href="#1-restore-the-defaults" title="Permanent link">&para;</a></h2>
+<p>If the board has only its bootloader, <a href="../../07-firmware/update/">flash the Spectral Micro application</a> first.
+At first boot this firmware initializes blank motor settings. On a new board with blank <abbr title="the non-volatile memory on the driver that holds its configuration">EEPROM</abbr>, go straight to
+the matching preset below, then calibrate.</p>
+<p>Flashing an application preserves the separate <abbr title="the non-volatile memory on the driver that holds its configuration">EEPROM</abbr>. If the driver ran another motor, its settings and
+compensation tables may still be present. Before discarding that setup, note the hardware version and batch date from
+<code>#Info</code>. Use the board label or provisioning record for its serial number. Send <code>#Default</code> before applying the new preset.
+Also use this procedure if old motor settings are implausible, such as a negative pole-pair count.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Motor GUI</label><label for="__tabbed_1_2">Terminal</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p><em>Default</em> in the settings.</p>
+<p>For a deliberate reset, connect over <abbr title="the serial port of the driver, 3.3 V, 256000 baud by default">UART</abbr>. In <strong>Calibration</strong>, click <strong>#Default</strong> and confirm.</p>
 </div>
 <div class="tabbed-block">
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>#Default
@@ -2673,7 +2677,7 @@ shaft between calibration and use: fix the magnet and calibrate again.</p>
 </tr>
 <tr>
 <td>success, but the <abbr title="Light-Emitting Diode">LED</abbr> stays on and no error is reported</td>
-<td><code>#Info</code> shows <code>-1</code> somewhere: the <abbr title="the non-volatile memory on the driver that holds its configuration">EEPROM</abbr> holds a value from an older release (<a href="../saving/#the-check-at-power-up">The check at power-up</a>); restore the defaults and calibrate again</td>
+<td>Check the calibration state and motor parameters with <code>#Info</code>. Older firmware can leave implausible motor settings, such as a negative pole-pair count. In that case, <a href="#1-restore-the-defaults">restore defaults</a>, reapply the preset and calibrate again. An unwritten hardware version or batch date can read <code>-1</code> on a healthy new board. See <a href="../saving/#the-check-at-power-up">the check at power-up</a>.</td>
 </tr>
 <tr>
 <td>the resistance, KV or Kt look wrong</td>
@@ -2722,7 +2726,7 @@ shaft between calibration and use: fix the magnet and calibrate again.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 13, 2026 21:58:38 UTC">November 13, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 5, 2026 09:44:18 UTC">December 5, 2026</span>
   </span>
 
     

@@ -115,7 +115,7 @@ Nothing else is assumed: no experience with motor drivers, a terminal or a progr
 |---|---|---|
 | [1. Fit the motor](https://docs.source-robotics.com/Spectral-BLDC-docs/110/quick-start/1-motor/) | Fit the magnet, mount the board behind the motor, solder the three phases | A driver on its motor, wired |
 | [2. Connect](https://docs.source-robotics.com/Spectral-BLDC-docs/110/quick-start/2-connect/) | Connect the supply and the PC, open Motor GUI or a terminal | A driver that talks to your PC |
-| [3. Calibrate](https://docs.source-robotics.com/Spectral-BLDC-docs/110/quick-start/3-calibrate/) | Restore the defaults, calibrate, set the current limit, save | A calibrated driver that keeps its settings |
+| [3. Calibrate](https://docs.source-robotics.com/Spectral-BLDC-docs/110/quick-start/3-calibrate/) | Check the stored settings, apply the motor preset, calibrate, set the current limit, save | A calibrated driver that keeps its settings |
 | [4. First moves](https://docs.source-robotics.com/Spectral-BLDC-docs/110/quick-start/4-first-moves/) | Turn the motor at a speed, move it to a position, stop it | A motor that follows commands |
 
 Each step links the page that explains it. Follow the link when a step is not clear or something fails.
@@ -264,14 +264,18 @@ More: [Power and the CAN daisy chain](https://docs.source-robotics.com/Spectral-
 The driver learns your motor. There is nothing to enter: calibration measures the motor's resistance and
 inductance and finds its pole pairs and phase order by itself.
 
-## 1. Restore the defaults
+## 1. Check the stored settings 
 
-First the factory defaults, so that calibration does not start from another motor's values or from junk in the
-EEPROM.
+If the board has only its bootloader, [flash the Spectral Micro application](https://docs.source-robotics.com/Spectral-BLDC-docs/110/07-firmware/update/) first.
+Connect over UART and check that `#Info` answers. This firmware initializes blank motor settings on first boot.
+With a new board and blank EEPROM, continue to step 2.
+
+A reused drive can keep a previous motor's settings through a reflash. If you intend to discard those settings,
+record the board details first. Restore defaults before applying the new motor's preset.
 
 === "Motor GUI"
 
-    Press *Default* in the settings.
+    For a deliberate reset, open **Calibration** over UART. Click **#Default** and confirm.
 
 === "Terminal"
 
@@ -280,7 +284,7 @@ EEPROM.
     ```
 
 ??? info "What else #Default resets"
-    It also sets the hardware version and batch date to factory values; from firmware 109 it keeps the CAN node ID.
+    It resets the stored serial number, hardware version and batch date to factory values. From firmware 109 it keeps the CAN node ID.
 
 ## 2. Calibrate
 
@@ -1549,14 +1553,19 @@ current gains the bandwidth gives are saved with the calibration.
     puts the limit that was in force back when it ends; firmware 107 and older left 1600 mA in force (known issue
     KI-2).
 
-## 1. Restore the defaults
+## 1. Check the stored settings 
 
-The EEPROM of a new driver, or of one that ran another motor, can hold values that do not fit: another motor's
-parameters, or junk that shows as `-1` in `#Info`. Calibration starts from what is there, so start from the factory
-values.
+If the board has only its bootloader, [flash the Spectral Micro application](https://docs.source-robotics.com/Spectral-BLDC-docs/110/07-firmware/update/) first.
+At first boot this firmware initializes blank motor settings. On a new board with blank EEPROM, go straight to
+the matching preset below, then calibrate.
+
+Flashing an application preserves the separate EEPROM. If the driver ran another motor, its settings and
+compensation tables may still be present. Before discarding that setup, note the hardware version and batch date from
+`#Info`. Use the board label or provisioning record for its serial number. Send `#Default` before applying the new preset.
+Also use this procedure if old motor settings are implausible, such as a negative pole-pair count.
 
 === "Motor GUI"
-    *Default* in the settings.
+    For a deliberate reset, connect over UART. In **Calibration**, click **#Default** and confirm.
 
 === "Terminal"
     ```
@@ -1716,7 +1725,7 @@ shaft between calibration and use: fix the magnet and calibrate again.
 | `Commutation/alignment check failed!` | the motor did not respond to the current command: a phase open, `#Iqoffset` set too low, a magnet that slips. Run `#Cal` again. Firmware 101 printed `Phase order is wrong! Switch motor phases and try again!` here; since 105 the wiring is compensated and swapping wires does not help |
 | `Cal: not started, the E-stop is latched (#Clear first)`, or `Stopped by an E-stop: #Clear, then calibrate again.` after `Calibration failed!` | an E-stop is latched or ended the calibration: `#Clear`, then `#Cal`; the alignment starts again from its first stage |
 | the routine stops in a step and prints nothing more | stop it with `#Close` (firmware 110) or reset the driver (`#Reset`), and try again |
-| success, but the LED stays on and no error is reported | `#Info` shows `-1` somewhere: the EEPROM holds a value from an older release ([The check at power-up](https://docs.source-robotics.com/Spectral-BLDC-docs/110/05-setup/saving/#the-check-at-power-up)); restore the defaults and calibrate again |
+| success, but the LED stays on and no error is reported | Check the calibration state and motor parameters with `#Info`. Older firmware can leave implausible motor settings, such as a negative pole-pair count. In that case, [restore defaults](#1-restore-the-defaults), reapply the preset and calibrate again. An unwritten hardware version or batch date can read `-1` on a healthy new board. See [the check at power-up](https://docs.source-robotics.com/Spectral-BLDC-docs/110/05-setup/saving/#the-check-at-power-up). |
 | the resistance, KV or Kt look wrong | the supply was not 24 V, or the motor is one of the uneven ones; see the note above |
 
 Calibration runs over the serial connection only: a terminal, or Motor GUI over the serial adapter, not over CAN.
@@ -2180,7 +2189,7 @@ These settings are lost at a power cycle, whatever you save. The driver starts w
 ## The defaults
 
 === "Motor GUI"
-    *Default* in the settings.
+    Over UART, open **Calibration**, click **#Default** and confirm.
 
 === "Terminal"
     ```
@@ -2200,8 +2209,9 @@ to 0.
 Note what the driver reports before you use it. The values are listed in the [Defaults](https://docs.source-robotics.com/Spectral-BLDC-docs/110/reference/defaults/)
 reference.
 
-Use it before the first calibration of a motor, after a firmware update when the driver behaves oddly, and when
-the state shows nonsense values (a `-1` where a number should be).
+This firmware initializes blank motor settings at first boot. On a new board with blank EEPROM,
+apply the matching motor preset and calibrate. Use `#Default` before a preset when deliberately discarding
+a previous setup or recovering implausible motor settings. Then calibrate for the motor fitted to the drive.
 
 ## The check at power-up
 
@@ -2232,8 +2242,8 @@ from byte 256 on. [Upgrading from older firmware](https://docs.source-robotics.c
 A board that comes from a release before 106 has no checksums yet: the driver keeps its values once and seals
 them; from firmware 109 every board that was ever saved is trusted this way.
 
-A value that was already wrong (a `-1` in `#Info`, for instance) then stays, and `#Default` with a new calibration is
-the fix. A blank EEPROM gets the defaults.
+Old motor settings can carry over, including an invalid pole-pair count. In that case, restore defaults, reapply the
+preset and calibrate again. A new EEPROM gets default motor settings. Unwritten hardware-version and batch fields can read `-1`.
 
 ## What the driver reports
 
@@ -2241,7 +2251,7 @@ the fix. A blank EEPROM gets the defaults.
   motor is calibrated, temperature, supply voltage, the phase order and direction, the pole pairs, resistance,
   inductance, Kt and KV, and from firmware 109 the build, the board ID and the calibration ID, the tool id, the
   watchdog, the EEPROM blocks and, at its end, what is in force;
-- `#SERNUM` prints the serial number;
+- `#SERNUM` prints the serial number currently in RAM, which starts at 1 on power-up.
 - `#Param` the gains and limits;
 - `#Error` the active errors.
 
