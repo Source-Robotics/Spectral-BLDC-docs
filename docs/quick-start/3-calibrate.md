@@ -3,14 +3,18 @@
 The driver learns your motor. There is nothing to enter: calibration measures the motor's resistance and
 inductance and finds its pole pairs and phase order by itself.
 
-## 1. Restore the defaults
+## 1. Check the stored settings { #1-restore-the-defaults }
 
-First the factory defaults, so that calibration does not start from another motor's values or from junk in the
-EEPROM.
+If the board has only its bootloader, [flash the Spectral Micro application](../07-firmware/update.md) first.
+Connect over UART and check that `#Info` answers. This firmware initializes blank motor settings on first boot.
+With a new board and blank EEPROM, continue to step 2.
+
+A reused drive can keep a previous motor's settings through a reflash. If you intend to discard those settings,
+record the board details first. Restore defaults before applying the new motor's preset.
 
 === "Motor GUI"
 
-    Press *Default* in the settings.
+    For a deliberate reset, open **Calibration** over UART. Click **#Default** and confirm.
 
 === "Terminal"
 
@@ -19,7 +23,7 @@ EEPROM.
     ```
 
 ??? info "What else #Default resets"
-    It also sets the hardware version and batch date to factory values; from firmware 109 it keeps the CAN node ID.
+    It resets the stored serial number, hardware version and batch date to factory values. From firmware 109 it keeps the CAN node ID.
 
 ## 2. Calibrate
 

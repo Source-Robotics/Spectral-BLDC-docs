@@ -19,7 +19,7 @@ Nothing else is assumed: no experience with motor drivers, a terminal or a progr
 |---|---|---|
 | [1. Fit the motor](1-motor.md) | Fit the magnet, mount the board behind the motor, solder the three phases | A driver on its motor, wired |
 | [2. Connect](2-connect.md) | Connect the supply and the PC, open Motor GUI or a terminal | A driver that talks to your PC |
-| [3. Calibrate](3-calibrate.md) | Restore the defaults, calibrate, set the current limit, save | A calibrated driver that keeps its settings |
+| [3. Calibrate](3-calibrate.md) | Check the stored settings, apply the motor preset, calibrate, set the current limit, save | A calibrated driver that keeps its settings |
 | [4. First moves](4-first-moves.md) | Turn the motor at a speed, move it to a position, stop it | A motor that follows commands |
 
 Each step links the page that explains it. Follow the link when a step is not clear or something fails.

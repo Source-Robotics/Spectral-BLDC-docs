@@ -45,7 +45,7 @@ These settings are lost at a power cycle, whatever you save. The driver starts w
 ## The defaults
 
 === "Motor GUI"
-    *Default* in the settings.
+    Over UART, open **Calibration**, click **#Default** and confirm.
 
 === "Terminal"
     ```
@@ -65,8 +65,9 @@ to 0.
 Note what the driver reports before you use it. The values are listed in the [Defaults](../reference/defaults.md)
 reference.
 
-Use it before the first calibration of a motor, after a firmware update when the driver behaves oddly, and when
-the state shows nonsense values (a `-1` where a number should be).
+This firmware initializes blank motor settings at first boot. On a new board with blank EEPROM,
+apply the matching motor preset and calibrate. Use `#Default` before a preset when deliberately discarding
+a previous setup or recovering implausible motor settings. Then calibrate for the motor fitted to the drive.
 
 ## The check at power-up
 
@@ -97,8 +98,8 @@ from byte 256 on. [Upgrading from older firmware](../07-firmware/upgrading.md) s
 A board that comes from a release before 106 has no checksums yet: the driver keeps its values once and seals
 them; from firmware 109 every board that was ever saved is trusted this way.
 
-A value that was already wrong (a `-1` in `#Info`, for instance) then stays, and `#Default` with a new calibration is
-the fix. A blank EEPROM gets the defaults.
+Old motor settings can carry over, including an invalid pole-pair count. In that case, restore defaults, reapply the
+preset and calibrate again. A new EEPROM gets default motor settings. Unwritten hardware-version and batch fields can read `-1`.
 
 ## What the driver reports
 
@@ -106,7 +107,7 @@ the fix. A blank EEPROM gets the defaults.
   motor is calibrated, temperature, supply voltage, the phase order and direction, the pole pairs, resistance,
   inductance, Kt and KV, and from firmware 109 the build, the board ID and the calibration ID, the tool id, the
   watchdog, the EEPROM blocks and, at its end, what is in force;
-- `#SERNUM` prints the serial number;
+- `#SERNUM` prints the serial number currently in RAM, which starts at 1 on power-up.
 - `#Param` the gains and limits;
 - `#Error` the active errors.
 
