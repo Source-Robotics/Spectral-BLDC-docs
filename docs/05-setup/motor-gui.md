@@ -16,8 +16,8 @@ browsers have: Chrome, Edge, Brave, Opera. Firefox and Safari cannot open serial
 
 | | Adapter | Use it for |
 |---|---|---|
-| **One driver over serial** | the 3.3 V USB-to-serial adapter on the driver's UART connector, 256000 baud | the first setup and calibration (calibration runs over UART only), tuning on the bench |
-| **A bus over CAN** | the CANvas adapter; it appears as a serial port and speaks slcan | every driver on the bus by its node ID: testing a machine, updating firmware on all joints |
+| **One driver over serial** | the 3.3 V USB-to-serial adapter on the driver's UART connector, 256000 baud | the first setup, calibration, tuning on the bench |
+| **A bus over CAN** | the CANvas adapter; it appears as a serial port and speaks slcan | every driver on the bus by its node ID: testing a machine, updating firmware on all joints; from firmware 111 also calibration, of a motor that turns freely |
 
 ## Opening the port
 
@@ -63,8 +63,10 @@ unpowered, or TX and RX are crossed on an adapter that is not the Source Robotic
 - **Settings**: the motor parameters (pole pairs, resistance, inductance), the limits (current, velocity,
   voltage), the loop gains with *Apply gains* and *Apply preset*, the CAN node ID, the watchdog, the thermistor.
   The GUI marks *Unsaved changes* until you **Save** to the driver's EEPROM; *Default* restores the factory values.
-- **Calibration**: starts `#Cal` and shows the driver's log step by step; afterwards the resistance, inductance and pole pairs it measured, the phase order and direction, Kt, KV
-  and the flux linkage.
+- **Calibration**: over the serial adapter it starts `#Cal` and shows the driver's log step by step; afterwards the
+  resistance, inductance and pole pairs it measured, the phase order and direction, Kt, KV and the flux linkage. Over
+  CAN, from firmware 111, it shows the part that runs and has a **Stop** button
+  ([Calibrating over CAN](calibration.md#calibrating-over-can)).
 - **Telemetry**: the stream from the driver, and recordings of it for a test or a bug report.
 - **Firmware update**: the releases from GitHub, flashed through the bootloader; *Scan bootloaders* on a bus.
 - **Gripper**: the gripper controls, for a driver in gripper mode.
@@ -106,8 +108,7 @@ unpowered, or TX and RX are crossed on an adapter that is not the Source Robotic
 
 ## Try it without hardware
 
-Open [Motor GUI](https://motorgui.com/), choose **Mock CAN (demo)**, and press **Connect**. The motor and gripper panels run in the browser without a port picker. Motor calibration (`#Cal`) still requires a real UART connection; the CAN demo does not perform it.
-
+Open [Motor GUI](https://motorgui.com/), choose **Mock CAN (demo)**, and press **Connect**. The motor and gripper panels run in the browser without a port picker. The demo drive answers like firmware 111, so you can try the calibration too.
 
 ## What next
 

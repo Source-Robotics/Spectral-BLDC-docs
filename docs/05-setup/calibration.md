@@ -80,9 +80,11 @@ ID is kept. [Saving the configuration](saving.md) says what else it does.
     from there ([Current limit and loop tuning](tuning.md)). More: [Motor GUI](motor-gui.md).
 
 === "Motor GUI"
-    Start the calibration. The driver enters *Calibration mode* and the GUI shows its log step by step; when it
-    finishes, the resistance, inductance and pole pairs it measured, the phase order and direction, Kt, KV and the
-    flux linkage appear in the settings.
+    Over the serial adapter, start the calibration. The driver enters *Calibration mode* and the GUI shows its log
+    step by step; when it finishes, the resistance, inductance and pole pairs it measured, the phase order and
+    direction, Kt, KV and the flux linkage appear in the settings.
+
+    Over the CANvas adapter, from firmware 111: [Calibrating over CAN](#calibrating-over-can).
 
 === "Terminal"
     ```
@@ -224,7 +226,8 @@ and the commutation direction.
 
 ## Calibrating over CAN
 
-From firmware 111 a host can start the whole calibration over the bus, with parameter 97. No serial adapter is needed.
+From firmware 111 the whole calibration also runs over the bus: from Motor GUI, from Python, or with parameter 97. No
+serial adapter is needed.
 
 !!! danger "The motor spins several turns"
     Parameters 97 and 98 turn the motor in both directions, fast at times. The shaft must be free. Never use them on an
@@ -237,12 +240,19 @@ The driver starts only when all of this is true:
 - gripper mode is off (parameter 92 = 0);
 - no other calibration is running.
 
-Otherwise it refuses the start. Over CAN a refusal has no answer, so read parameter 97 back.
+Otherwise it refuses the start. Over CAN a refusal has no answer, so read parameter 97 back. Motor GUI does that for
+you and says *Not started*.
 
 1. Set the current limit (parameter 16).
 2. Take everything off the shaft.
-3. Put the driver in idle: Send_Idle.
+3. Put the driver in idle: **Idle** in Motor GUI, or Send_Idle.
 4. Start the calibration:
+
+    === "Motor GUI"
+        Connect over CAN and pick the driver's node. Open **Calibration** and click **Run full calibration**. The GUI
+        names the node whose motor will spin: check it, then click **Start full calibration**.
+
+        **Stop** ends it. **Run motor only** runs the calibration alone, as `#Calonly`.
 
     === "Python"
         ```python
@@ -263,12 +273,14 @@ Otherwise it refuses the start. Over CAN a refusal has no answer, so read parame
         Send_Parameter(97, 1001) runs everything, as `#Cal`. Send_Parameter(97, 1002) runs the calibration alone, as
         `#Calonly`. A start that was taken reads 1 at once.
 
-5. Wait two to three minutes. Parameter 97 shows which part is running; 0 written to it stops the motor.
+5. Wait two to three minutes. Motor GUI shows which part is running. So does parameter 97; 0 written to it stops the
+   motor.
 
-At the end the motor holds its position. Send_Idle lets go.
+At the end the motor holds its position. **Idle** or Send_Idle lets go.
 
 !!! success "Check"
-    Parameter 97 reads 5, done and saved (6 after 1002: then Send_Save_config keeps it).
+    Motor GUI says *Calibrated and saved*, and parameter 97 reads 5. After the calibration alone they say
+    *Calibrated, not saved* and 6: then **Save config** or Send_Save_config keeps it.
 
 ### What parameter 97 reads
 
@@ -293,13 +305,15 @@ Three things are easy to miss:
 - **The driver can be silent** for about half a second while it saves.
 - **A refused start leaves the last result.** After a good run 97 still reads 5. Read it before and after the start.
 - **After 10 and above nothing is saved.** After 12 to 16 the driver is "not calibrated" until a restart brings the saved
-  calibration back. After 20 to 23 it runs with the new calibration. After 10 it can be either: the calibrated bit of
-  Send_Respond_State_of_Errors tells.
+  calibration back; do not save before that, or the saved one is lost. After 20 to 23 it runs with the new calibration.
+  After 10 it can be either: the calibrated bit of Send_Respond_State_of_Errors tells.
 
 ### Checking the offset alone
 
 Parameter 98 runs the offset check on a calibrated driver. It needs no idle, but a free shaft, gripper mode off and no
 error.
+
+In Motor GUI it is **Offset check** in **Calibration**: **Measure**, or **Measure and correct**. With the parameter:
 
 - **98 = 1** measures. Parameter 99 gives the error, in 0.1 electrical degrees.
 - **98 = 2** measures and corrects. Parameter 100 gives what is left. Send_Save_config keeps the correction.
@@ -309,7 +323,7 @@ error.
 lists the failures. At the end the motor holds at speed 0.
 
 A joint that cannot spin cannot run the check. There you can write the offset itself, parameter 61, in 0.1 electrical
-degrees:
+degrees (*Offset 0.1°* in Motor GUI's **Tuning**):
 
 - A positive error (99) means that 61 has to go down by it.
 - The driver takes at most 30 degrees (300) from the saved offset and from the one in use.

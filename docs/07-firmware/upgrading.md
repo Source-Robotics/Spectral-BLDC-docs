@@ -33,6 +33,7 @@ What else changes:
   jaws have stopped ([Gripper mode](../06-operation/gripper-mode.md#calibrating-the-gripper)). Calibrate the gripper
   after the update, as after every power-up.
 - **Calibration also runs over CAN** ([Calibrating over CAN](../05-setup/calibration.md#calibrating-over-can)).
+- **Motor GUI 0.8.0** is the version made for 111: it calibrates over CAN and has the new settings in **Tuning**.
 
 Going back to 110 was not tested.
 

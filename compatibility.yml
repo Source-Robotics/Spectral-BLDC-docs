@@ -19,7 +19,7 @@ rows:
     bootloader: required
     stepfoc: "111"
     python: "1.23 or newer (names for parameters 94 to 101, and a call that calibrates over CAN; 1.22 sets them by their numbers)"
-    motor_gui: "0.7.0 or newer (0.7.0 has no controls for parameters 94 to 101)"
+    motor_gui: "0.8.0 or newer (calibration over CAN, controls for parameters 94 to 101; 0.7.0 works without them)"
     pcb: v2.0
     docs: "111"
   - firmware: "110"

@@ -30,6 +30,28 @@ response before and after a tuning change to compare them, or a failure to attac
 The errors the driver reports are listed with the state; **Clear errors** sends what `#Clear` does. An error whose
 cause is still present comes straight back; [Errors and recovery](errors.md) says what each one needs.
 
+## Calibrating over CAN
+
+From firmware 111 **Calibration** also works over the CANvas adapter; the steps are in
+[Calibrating over CAN](../05-setup/calibration.md#calibrating-over-can). The motor spins, so its shaft must be free. While
+it runs:
+
+- **Stop** ends it. **STOP** and ++esc++ end it with an E-stop.
+- The GUI stays on that driver's node and sends it nothing else.
+- **Disconnect** stops it first. Keep the page open until it ends.
+
+## The settings of firmware 111
+
+They are in **Tuning**, and show only on a driver with firmware 111. All but the offset are off until you set them.
+
+| In Tuning | Parameter | What it is |
+|---|---|---|
+| *Setpoint run-on ms* | 94 | [Smoother motion between commands](../05-setup/tuning.md#smoother-motion-between-commands) |
+| *In PD and torque*, under *Anti-cogging* | 95 | [Anti-cogging in PD and torque modes](../05-setup/anti-cogging.md#in-pd-and-torque-modes) |
+| *Overcurrent mA* | 96 | [The overcurrent error](errors.md#the-overcurrent-error) |
+| *PD, torque ticks/s* | 101 | [A speed limit in torque and PD modes](../05-setup/tuning.md#a-speed-limit-in-torque-and-pd-modes) |
+| *Offset 0.1°* | 61 | [The electrical offset](../05-setup/calibration.md#checking-the-offset-alone) |
+
 ## Several motors
 
 Over the CANvas adapter the GUI sees every driver on the bus and addresses each by its node ID.

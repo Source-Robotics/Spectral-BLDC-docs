@@ -38,7 +38,8 @@ flowchart TD
 | the port is listed but will not open | another program holds it: a terminal, PlatformIO's monitor, the Arduino serial monitor |
 | the port opens, nothing appears | the driver's power; TX and RX crossed on a non-Source adapter; the baud rate on a non-Source adapter (256000) |
 | *No connection* on CAN | the CANvas adapter's port; the bus termination; the node ID of the driver; 1 Mbit/s |
-| the calibration does not start | calibration runs over the serial connection only, not over CAN |
+| the calibration does not start over CAN | it needs firmware 111, an idle driver without errors, and gripper mode off; the GUI says what is missing. On older firmware calibrate over the serial connection |
+| *Node … is calibrating. Stop it first.* | a motor calibrates, and until it ends the GUI sends that driver nothing else: wait, or **Stop** it in **Calibration** |
 | *Unsaved changes* after a power cycle | the settings were not saved to the driver; Save writes them |
 | the firmware update finds no bootloader | power-cycle the driver while the GUI scans, to catch the bootloader's 2 s window. A driver with firmware 101 or older has no bootloader (one that reports 101 may have it: [Drivers that report 101](../07-firmware/releases.md#drivers-that-report-101)): [Installing the bootloader on an older board](../07-firmware/bootloader.md) |
 
