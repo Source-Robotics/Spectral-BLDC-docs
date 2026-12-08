@@ -36,7 +36,8 @@ status requests (Send_Respond_…), Send_Get_Parameter and Send_Buffer_Read. Set
 (Send_Watchdog, parameter 6) starts a fresh window, and so does Send_Save_config, whose save takes time.
 
 What does not: the other setting frames (gains, limits, Idle, Clear, Settings, Send_Parameter) and every UART command
-(known issue KI-11). While the encoder table or the anti-cogging is measured, the driver feeds it itself.
+(known issue KI-11). While the encoder table or the anti-cogging is measured, the driver feeds it itself; from firmware 111 all through a
+calibration. Before, a saved watchdog could trip during `#Cal`.
 
 ## What a trip does
 

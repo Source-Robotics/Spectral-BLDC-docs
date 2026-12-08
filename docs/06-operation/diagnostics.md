@@ -16,12 +16,14 @@ what to do about each are on [Errors and recovery](errors.md).
 | Line | Says |
 |---|---|
 | `encoder table:` | `on, error … deg p-p`, `measured, off` or `not measured` ([Encoder table and anti-cogging](../05-setup/anti-cogging.md)) |
-| `anti-cogging:` | `on (harmonics)`, `on (table)`, `identified, off` or `not identified`, and `, saved` when it is the saved set |
+| `anti-cogging:` | `on (harmonics)`, `on (table)`, `identified, off` or `not identified`; `, also PD and torque` with parameter 95 (from 111), and `, saved` when it is the saved set |
 | `current-sense zero trim:` | the two trims in counts, and whether the zero measured with the bridge switching is in use |
 | `delay compensation:` | the commutation delay in µs, or `off` ([Commutation delay compensation](../05-setup/tuning.md#commutation-delay-compensation)) |
 | `speed estimate:` | `moving average`, `PLL, … Hz` or `direct PLL, … Hz` ([The speed estimate](../05-setup/tuning.md#the-speed-estimate)) |
 | `input filter:`, `integral deadband:` | parameters 74 and 75, or `off` |
-| `running:` | only while one runs: `calibration`, `encoder table`, `anti-cogging identification`, or `the runs after the calibration` |
+| `setpoint runs on:`, `current error above:` | from firmware 111: parameters 94 in ms and 96 in mA, or `off` |
+| `speed limit in torque and PD modes:` | from firmware 111: parameter 101 in ticks/s, or `off` |
+| `running:` | only while one runs: `calibration`, `encoder table`, `offset check` (from 111), `anti-cogging identification`, or `the runs after the calibration` |
 
 Before that section `#Info` prints, beside what it printed before:
 
@@ -96,7 +98,7 @@ board runs as before; nothing was written.
 
 The control loop runs every 200 µs (5000 Hz) and has to finish inside that. `#Info` prints the last loop's time.
 On the bench an early build of firmware 109 took about 80 µs of the 200; anti-cogging and the commutation delay
-compensation each add some 10 µs (measured on STEPFOC).
+compensation each add some 10 µs (measured on STEPFOC). Firmware 111 with everything switched on took up to 177 µs.
 
 The section timing and the register fast paths of the STEPFOC firmware (its parameters 66 to 72) are not in the
 Spectral Micro firmware.
@@ -145,7 +147,7 @@ watchdog's included, and the time after it. The capture calls (`Send_Parameter`,
 ## Memory
 
 The drive's microcontroller has 128 KB of flash, of which the bootloader takes 12 KB, and 20 KB of RAM. Firmware
-109 uses about 91.5 % of the 116 KB application flash and 65 % of the RAM for fixed data, which leaves about
+111 uses about 98 % of the 116 KB application flash and 66 % of the RAM for fixed data, which leaves about
 7 KB for the stack and the heap.
 
 Parameter 83 (`#Par 83`, or Send_Get_Parameter(83)) is the margin check: the bytes of that RAM the stack has never
@@ -160,4 +162,4 @@ angle, such as the cogging current at a steady speed.
 
 Parameter 35 picks the signal, 34 starts it (1 electrical angle, 2 motor turn) and stops it (0), 36 counts the
 samples, and Send_Buffer_Read with kind 1 reads the count and the sum of each bin. The anti-cogging identification
-uses it the same way.
+and the offset check use it the same way.

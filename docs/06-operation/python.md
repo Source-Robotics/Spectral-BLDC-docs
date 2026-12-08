@@ -104,6 +104,7 @@ reported without claiming that a move finished. Configure and calibrate the driv
 | `Send_Respond_State_of_Errors()` | Send_Respond_State_of_Errors | the error attributes |
 | `Send_gripper_data_pack(...)` | Send_gripper_data_pack | `gripper_position`, `gripper_current`, the gripper state bits |
 | `Send_Limits(...)`, `Send_Velocity_Gains(...)`, ... | the setting messages | nothing; `Send_Save_config()` keeps them |
+| `helpers.calibrate_motor(motor)` (library 1.23, firmware 111) | parameter 97 | the result; **the motor spins**, see [Calibrating over CAN](../05-setup/calibration.md#calibrating-over-can) |
 
 The complete map of calls to messages is in the [Python library](../reference/python.md) reference, and each
 message's bytes in the [CAN reference](../reference/can/index.md).

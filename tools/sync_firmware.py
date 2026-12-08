@@ -83,6 +83,8 @@ def git_show(repo: Path, tag: str, path: str) -> str:
 STRCMP = re.compile(r'strcmp\(\s*command\s*,\s*"(\w+)"\s*\)\s*==\s*0')
 PRINT = re.compile(r'Serialport\.print(?:ln)?\(\s*"([^"]*)"')
 MODE = re.compile(r"Controller_mode\s*=\s*(\d+)")
+# a handler that enters its mode through a function (from firmware 111), and the mode that function sets
+MODE_CALLS = {"Gripper_calibration_begin": 7}
 BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT = re.compile(r"//[^\n]*")
 
@@ -143,15 +145,16 @@ def uart_handlers(communication_cpp: str) -> list[dict]:
         # atof() until the 2026-11 flash savings, parse_float() since; parse_ints() reads a comma-separated list
         arg_type = ("float" if re.search(r"\b(?:atof|parse_float)\(argument\)", block) else
                     "int" if "atoi(argument)" in block else "int list" if "parse_ints(argument" in block else "")
-        mode = MODE.search(strip_comments(block))
+        found = MODE.search(strip_comments(block))
+        mode = int(found.group(1)) if found else next((n for fn, n in MODE_CALLS.items() if f"{fn}(" in block), None)
         # a handler that changes state is an action: it enters a mode, assigns a variable, or calls a function
         # (Write_config(), Set_Default_config(), Bootloader_ResetIntoBootloader(), ...; prints do not count)
         calls = [c for c in re.findall(r"\b([A-Z]\w+)\s*\(", block) if c not in ("Serialport",)]
-        changes = bool(mode) or bool(ASSIGN.search(block)) or bool(calls)
+        changes = mode is not None or bool(ASSIGN.search(block)) or bool(calls)
         kind = "Set/Get" if has_arg else ("Action" if changes else "Get")
         for g in group:
             out.append({"name": g.group(1), "kind": kind, "arg": arg_type if has_arg else "",
-                        "mode": MODE_NAMES.get(int(mode.group(1)), mode.group(1)) if mode else "",
+                        "mode": MODE_NAMES.get(mode, str(mode)) if mode is not None else "",
                         "response": (prints[0].strip() if prints else ""), "comment": " ".join(comments)})
     return out
 
@@ -235,6 +238,8 @@ WRITE_KEY = re.compile(r"\bwrite(?:Int|Float)\(\s*(\w+)\s*,\s*([^;]+?)\)\s*;")
 LIMIT = re.compile(r"[<>]=?\s*-?\s*(?:controller|PID)\.(\w+)")
 # The words that mark a value set from outside: a UART argument, or the data of a CAN frame.
 FROM_UART = ("argument", "var", "temp_var")
+# Copies the firmware computes from a setting when it is set (from firmware 111): not settings of their own.
+DERIVED = {"setpoint_forward_loops", "overcurrent_mA2"}
 FROM_CAN = ("CAN_RX_msg", "temp_buffer", "temp_buffer1", "temp_buffer2", "bitArray", "value", "new_can_id")
 
 
@@ -301,10 +306,17 @@ def eeprom_facts(eeprom_cpp: str, constants_h: str) -> tuple[dict, dict, dict]:
             written[key] = ram_defaults.get(f.group(1), value) if f else value
     saved: dict[str, str] = {}
     for fn in ("Write_config", "Write_settings2_block"):
-        for key, value in WRITE_KEY.findall(function_body(code, fn)):
+        body = function_body(code, fn)
+        # a value copied just before it is written (controller.theta_offset_saved, from firmware 111): the original is
+        # what the save keeps
+        copies = {f: m.group(1) for f, rhs in STRUCT_SET.findall(body)
+                  if (m := re.fullmatch(r"(?:controller|PID|Gripper)\.(\w+)", rhs.strip()))}
+        for key, value in WRITE_KEY.findall(body):
             f = re.search(r"\b(?:controller|PID|Gripper)\.(\w+)", value)
             if f:
                 saved.setdefault(f.group(1), key)
+                if f.group(1) in copies:
+                    saved.setdefault(copies[f.group(1)], key)
     return loads, written, saved
 
 
@@ -378,7 +390,7 @@ def defaults(common_h: str, eeprom_cpp: str = "", constants_h: str = "", communi
     out = []
     for n, v, c in FIELD.findall(common_h):
         out.append({"name": n, "value": resolve(v.strip(), constants_h), "comment": (c or "").strip(),
-                    "setting": n in loads or n in saved or n in outside or n in limits,
+                    "setting": (n in loads or n in saved or n in outside or n in limits) and n not in DERIVED,
                     "after_default": resolve(after_default(n, loads, written, saved), constants_h),
                     "saved": kept_by_save(n, loads, saved)})
     return out

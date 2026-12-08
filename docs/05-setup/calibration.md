@@ -7,8 +7,10 @@ It spins the motor in open loop to find the pole pairs and the direction, checks
 aligns the encoder to the rotor field, and measures the motor constants Kt, KV and the flux linkage. Nothing about
 the motor has to be entered first.
 
-It runs once per motor; the result is kept by saving. From firmware 109 every `#Cal` goes on by itself to two more
-runs, the [encoder table and the anti-cogging](anti-cogging.md), and saves. `#Calonly` is the calibration alone.
+It runs once per motor; the result is kept by saving. Every `#Cal` goes on by itself to more runs: the
+[encoder table and the anti-cogging](anti-cogging.md) from firmware 109, and a
+[check of the angle offset](#the-offset-check) between them from 111. Then it saves. `#Calonly` is the calibration
+alone.
 
 !!! danger "The motor turns"
     Calibration spins the motor in both directions, fast at times. Fix the motor to the bench and take everything
@@ -87,6 +89,10 @@ ID is kept. [Saving the configuration](saving.md) says what else it does.
     #Cal
     ```
 
+=== "CAN"
+    From firmware 111. The motor spins, and over the bus there is no log: read
+    [Calibrating over CAN](#calibrating-over-can) first.
+
 The LED flashes fast, about 10 times a second, while the routine runs, and the driver prints each step as it
 goes. The numbers below are those of one tested motor; yours will differ:
 
@@ -120,7 +126,7 @@ KV runs: ... ... ... ... (same direction within ... %)
 Flux linkage is: ...
 ----------------
 Calibration success!
-Next, by itself: the encoder table, then anti-cogging (about a minute; keep the shaft free). Everything is saved when they finish (#Encal state, #Cogcal state)
+Next, by itself: the encoder table, the offset check, then anti-cogging (a minute or two; keep the shaft free). Everything is saved when they finish (#Encal state, #Cogcal state)
 Going to idle!
 ----------------
 ```
@@ -156,19 +162,41 @@ What the steps are:
 
 ## What follows the calibration
 
-Half a second after `Calibration success!` of a `#Cal` the driver starts two runs on its own: the encoder table,
-then the anti-cogging identification. Keep the shaft free for about a minute more.
+Half a second after `Calibration success!` of a `#Cal` the driver starts more runs on its own:
 
-When they succeed, everything is saved. A command from a host (a motion command, `#Idle`) stops them; then nothing is
-saved, and the calibration is kept only if you `#Save` it.
+1. the **encoder table**, about 20 s;
+2. the **offset check**, 7 to 10 s (from firmware 111);
+3. the **anti-cogging**.
 
-A host that takes the drive before they start has 3 s: after that the runs are dropped and do not start later. `#Cal`
-always runs them; `#Calonly` never does. [Encoder table and anti-cogging](anti-cogging.md) explains both.
+When they succeed, everything is saved.
+
+Keep the shaft free for a minute or two more. The encoder table and the anti-cogging turn the motor slowly, one turn
+forward and one back. The offset check turns it faster, about five turns each way. `#Info` shows `running: …` under
+`In force:` while they go.
+
+A command from a host (a motion command, `#Idle`) stops them. Then nothing is saved, and the calibration is kept only
+if you `#Save` it. A host that takes the drive before they start has 3 s: after that the runs are dropped and do not
+start later.
+
+`#Cal` always runs them; `#Calonly` never does. [Encoder table and anti-cogging](anti-cogging.md) explains the two slow
+runs.
 
 !!! warning "Set the current limit before you calibrate"
     The encoder table turns the field with a current of 80 % of the current limit, for about 20 s. Calibration uses
     its own 1600 mA for its steps and puts the limit that was in force back before the encoder table runs. So set
     `#Ilim` for the motor before `#Cal` (known issue KI-19).
+
+### The offset check
+
+The calibration finds the angle offset at low speed. From firmware 111 the driver then checks it at speed, and
+corrects it.
+
+It turns the motor at a steady speed and looks at the voltage the motor generates. A wrong offset shows as
+a part of that voltage on the wrong axis. Both directions are averaged.
+
+The driver corrects the offset until the error is at most 2 electrical degrees. An error over 45 degrees, or one that
+the corrections do not bring down, fails the check. The driver then puts the offset back, saves nothing, and
+`#Encal state` prints `failed: the offset check after it`.
 
 ## 3. Set the current limit and save
 
@@ -186,13 +214,107 @@ Calibration puts back the current limit that was in force when it started (firmw
     ```
 
 Without it the calibration is gone at the next power cycle. After `#Calonly` the driver is idle. After `#Cal` it
-ends the two runs holding the position the shaft reached: `#Idle` releases it. The LED shows normal
+ends the runs holding the position the shaft reached: `#Idle` releases it. The LED shows normal
 operation; `#Info` shows *Calibrated*, the pole pairs, the resistance and inductance, Kt and KV, the phase order
 and the commutation direction.
 
 !!! success "Check"
     After a power cycle `#Info` still prints `Calibrated`, and Motor GUI shows *Calibrated*. `Not calibrated`
     means the save did not happen: calibrate and save again.
+
+## Calibrating over CAN
+
+From firmware 111 a host can start the whole calibration over the bus, with parameter 97. No serial adapter is needed.
+
+!!! danger "The motor spins several turns"
+    Parameters 97 and 98 turn the motor in both directions, fast at times. The shaft must be free. Never use them on an
+    assembled robot or gripper.
+
+The driver starts only when all of this is true:
+
+- the driver is idle;
+- it has no error, except "not calibrated";
+- gripper mode is off (parameter 92 = 0);
+- no other calibration is running.
+
+Otherwise it refuses the start. Over CAN a refusal has no answer, so read parameter 97 back.
+
+1. Set the current limit (parameter 16).
+2. Take everything off the shaft.
+3. Put the driver in idle: Send_Idle.
+4. Start the calibration:
+
+    === "Python"
+        ```python
+        import Spectral_BLDC as Spectral
+        from Spectral_BLDC import helpers
+
+        comms = Spectral.CanCommunication(bustype='slcan', channel='COM41', bitrate=1000000)
+        motor = Spectral.SpectralCAN(node_id=0, communication=comms)
+
+        result = helpers.calibrate_motor(
+            motor, on_change=lambda t, s: print(f"{t:.0f} s: {motor.CALIBRATE_STATES[s]}"))
+        print(result.message)
+        motor.Send_Idle()                    # the motor holds at the end; this lets go
+        ```
+        Library 1.23 or newer. Ctrl+C stops the motor.
+
+    === "CAN"
+        Send_Parameter(97, 1001) runs everything, as `#Cal`. Send_Parameter(97, 1002) runs the calibration alone, as
+        `#Calonly`. A start that was taken reads 1 at once.
+
+5. Wait two to three minutes. Parameter 97 shows which part is running; 0 written to it stops the motor.
+
+At the end the motor holds its position. Send_Idle lets go.
+
+!!! success "Check"
+    Parameter 97 reads 5, done and saved (6 after 1002: then Send_Save_config keeps it).
+
+### What parameter 97 reads
+
+| 97 | Meaning | What to do |
+|---|---|---|
+| 0 | no calibration since power-up | |
+| 1 to 4 | running: 1 the motor, 2 the encoder table, 3 the offset check, 4 the anti-cogging | wait |
+| 5 | done and saved | |
+| 6 | done, not saved (after 1002) | save |
+| 10 | stopped, by 0 written here, an E-stop or `#Close` | start it again |
+| 12 | the magnet test failed | [The encoder magnet](../04-mounting/magnet.md) |
+| 13 | the supply is out of its limits | check the supply |
+| 14, 15 | the resistance (14) or the inductance (15) could not be measured | the three wires; a motor of 2 to 24 Ω |
+| 16 | the motor did not turn as it should | the three wires, the supply, the shaft |
+| 20 | the encoder table failed | parameter 52 says why |
+| 21 | the offset check failed | parameter 98 says why |
+| 22 | the anti-cogging failed | parameter 43 says why |
+| 23 | another command came before the runs after the calibration | send nothing meanwhile |
+
+Three things are easy to miss:
+
+- **The driver can be silent** for about half a second while it saves.
+- **A refused start leaves the last result.** After a good run 97 still reads 5. Read it before and after the start.
+- **After 10 and above nothing is saved.** After 12 to 16 the driver is "not calibrated" until a restart brings the saved
+  calibration back. After 20 to 23 it runs with the new calibration. After 10 it can be either: the calibrated bit of
+  Send_Respond_State_of_Errors tells.
+
+### Checking the offset alone
+
+Parameter 98 runs the offset check on a calibrated driver. It needs no idle, but a free shaft, gripper mode off and no
+error.
+
+- **98 = 1** measures. Parameter 99 gives the error, in 0.1 electrical degrees.
+- **98 = 2** measures and corrects. Parameter 100 gives what is left. Send_Save_config keeps the correction.
+- **98 = 0** stops it.
+
+98 reads 1 while it runs and 3 when it is done; the [parameter table](../reference/can/parameters.md#every-parameter)
+lists the failures. At the end the motor holds at speed 0.
+
+A joint that cannot spin cannot run the check. There you can write the offset itself, parameter 61, in 0.1 electrical
+degrees:
+
+- A positive error (99) means that 61 has to go down by it.
+- The driver takes at most 30 degrees (300) from the saved offset and from the one in use.
+- 61 reads back as 0 to 3600: -50 comes back as 3550.
+- Send_Save_config keeps it.
 
 ## When to calibrate again
 
@@ -202,6 +324,8 @@ and the commutation direction.
   the resistance and the inductance too low. An assembled SSG-48 keeps its calibration and gets its preset
   ([Upgrading from older firmware](../07-firmware/upgrading.md)).
 - After a firmware update that clears the calibration (a release note says so when it does).
+- When a driver has behaved oddly since a calibration with firmware 109 or 110: its save could store a wrong value
+  ([Saving the configuration](saving.md)). Update to 111 first.
 
 A calibration that reports success but a motor that runs badly afterwards usually means the magnet moved on the
 shaft between calibration and use: fix the magnet and calibrate again.
@@ -216,9 +340,11 @@ shaft between calibration and use: fix the magnet and calibrate again.
 | the motor wobbles left and right and the routine fails | one phase is not connected |
 | `Open loop: Failed` | the rotor did not follow the field, or the pole pairs came out outside 1 to 49: a phase open, the shaft not free, the open-loop voltage (`#Openv`) too low for a high-resistance motor, the supply's current limit set too low |
 | `Commutation/alignment check failed!` | the motor did not respond to the current command: a phase open, `#Iqoffset` set too low, a magnet that slips. Run `#Cal` again. Firmware 101 printed `Phase order is wrong! Switch motor phases and try again!` here; since 105 the wiring is compensated and swapping wires does not help |
+| `failed: the offset check after it` in `#Encal state` | the angle offset could not be confirmed at speed: check that the shaft is free and the magnet does not slip, then run `#Cal` again |
 | `Cal: not started, the E-stop is latched (#Clear first)`, or `Stopped by an E-stop: #Clear, then calibrate again.` after `Calibration failed!` | an E-stop is latched or ended the calibration: `#Clear`, then `#Cal`; the alignment starts again from its first stage |
 | the routine stops in a step and prints nothing more | stop it with `#Close` (firmware 110) or reset the driver (`#Reset`), and try again |
 | success, but the LED stays on and no error is reported | Check the calibration state and motor parameters with `#Info`. Older firmware can leave implausible motor settings, such as a negative pole-pair count. In that case, [restore defaults](#1-restore-the-defaults), reapply the preset and calibrate again. An unwritten hardware version or batch date can read `-1` on a healthy new board. See [the check at power-up](saving.md#the-check-at-power-up). |
 | the resistance, KV or Kt look wrong | the supply was not 24 V, or the motor is one of the uneven ones; see the note above |
 
-Calibration runs over the serial connection only: a terminal, or Motor GUI over the serial adapter, not over CAN.
+Before firmware 111 calibration runs over the serial connection only: a terminal, or Motor GUI over the serial adapter,
+not over CAN.

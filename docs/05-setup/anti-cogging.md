@@ -64,7 +64,8 @@ A motor's magnets pull towards the stator's teeth. Errors in the current measure
 per electrical turn.
 
 At low speed both show as a ripple in the speed and the position. Anti-cogging adds a current to the current
-setpoint that cancels it: a function of the electrical angle, added in velocity and position modes.
+setpoint that cancels it: a function of the electrical angle, added in velocity and position modes. From firmware 111
+it can be added [in PD and torque modes](#in-pd-and-torque-modes) too.
 
 To find it, the driver runs in velocity mode at 1500 ticks/s (parameter 44), one motor revolution forward and one
 back. It records the current the velocity loop asks for in 256 bins over the electrical angle. Then it averages
@@ -91,6 +92,16 @@ That is one reason `#Cal` identifies the anti-cogging again.
 
 The identification records the current the loops ask for, so it depends a little on the gains. After a large
 change of the current or velocity gains, identify it again.
+
+### In PD and torque modes
+
+From firmware 111 parameter 95 = 1 adds the anti-cogging in PD and torque (current) modes too. It is off by default.
+Save keeps it.
+
+It needs an anti-cogging set that is switched on, which `#Cal` makes. Without one it does nothing.
+
+On the bench the position error of a bare BLDC motor in PD mode was 4 to 48 % smaller with it. In torque mode the
+current that starts the motor turning fell from 37 to 33 mA.
 
 ### The current-sense zero trim
 
@@ -135,11 +146,14 @@ in either part, and so do 52 = 0 and 43 = 0 over CAN.
     The state reads 3, done. The motor holds the position the shaft reached. Any other state is in the table
     "When a run fails" under [Checking them](#checking-them).
 
+`#Cal` runs the [offset check](calibration.md#the-offset-check) between the two (from firmware 111); the runs of the
+table above do not.
+
 Both runs keep the CAN watchdog fed while they go, and end by holding the position the shaft reached. They stop at
 once when a host sends a command (a motion command, Idle) or an error comes up. Nothing is saved then.
 
-While a run turns the motor a capture is not armed. During the anti-cogging run parameters 34 and 35 refuse a
-write: the runs use the capture's memory and the histogram.
+While a run turns the motor a capture is not armed. During the anti-cogging run and the offset check parameters 34 and
+35 refuse a write: the runs use the capture's memory and the histogram.
 
 A save from a run is the whole configuration, as `#Save` writes it. After a change of the motor, the magnet or
 its position, run the encoder table and the anti-cogging again, in that order, or calibrate again.
@@ -162,10 +176,13 @@ In force:
   delay compensation: 234 us
   speed estimate: direct PLL, 100 Hz
   input filter: off; integral deadband: off
+  setpoint runs on: off; current error above: off
+  speed limit in torque and PD modes: off
 ```
 
 The example shows the defaults, with an example encoder error. While a run goes, a line
-`running: encoder table` or `running: anti-cogging identification` follows.
+`running: encoder table`, `running: offset check` or `running: anti-cogging identification` follows. With parameter 95
+the anti-cogging line also says `also PD and torque`.
 
 `#Encal state` and `#Cogcal state` print one run's state without starting it. After a finished identification
 (state 3) it also lists the harmonics. Parameter 43 gives the same state over CAN.
@@ -174,7 +191,7 @@ Over CAN the same is in the parameters (the [parameter table](../reference/can/p
 
 | Parameter | What it tells | On the bench gimbal motor |
 |---|---|---|
-| 52 | the encoder table's state: 3 done, 4 aborted, 5 error or not calibrated, 6 the rotor did not follow, 7 rejected | 3 |
+| 52 | the encoder table's state: 3 done, 4 aborted, 5 error or not calibrated, 6 the rotor did not follow, 7 rejected, 8 the offset check after it failed | 3 |
 | 54 | the table's error peak to peak, 0.01° of the shaft | 50 (0.50°) |
 | 55 | the amplitude of its once-per-turn part, 0.01° of the shaft | |
 | 57 | how far the last table moved the electrical offset, 0.1° electrical | |
@@ -202,9 +219,11 @@ When a run fails:
 | 52 = 5, 43 = 5 | the driver was in error or is not calibrated | `#Error`, clear it, calibrate |
 | 52 = 4, 43 = 4 | a command came first | run it again and send nothing meanwhile |
 | 52 = 7 | the table is implausible | check the magnet: glued, centred, at the right distance ([The encoder magnet](../04-mounting/magnet.md)), then calibrate |
-| 43 = 8 | the encoder table of a combined run failed | parameter 52 says why |
+| 52 = 8 | in a `#Cal`, the encoder table is in use but the [offset check](calibration.md#the-offset-check) after it failed | parameter 98 says why; free the shaft, check the magnet, then calibrate |
+| 43 = 8 | the encoder table or the offset check before it failed | parameter 52 says why |
 
-When a run fails after a `#Cal`, the calibration itself is still good: save it with `#Save`.
+When a run fails after a `#Cal`, the calibration itself is still good: save it with `#Save`. The exception is the offset
+check (52 = 8): find the cause and calibrate again.
 
 ## Switching them off
 
@@ -213,6 +232,7 @@ When a run fails after a `#Cal`, the calibration itself is still good: save it w
 | the encoder table off / on | `#Encal off`, `#Encal on` | 53 = 0, 53 = 1 |
 | the anti-cogging off, harmonics, table | `#Par 37,0`, `#Par 37,1`, `#Par 37,2` | 37 = 0, 1, 2 |
 | how much of the anti-cogging | `#Par 38,` and the percentage | 38 = 0 to 200 (%) |
+| the anti-cogging in PD and torque modes off / on (from 111) | `#Par 95,0`, `#Par 95,1` | 95 = 0, 95 = 1 |
 
 `#Save` keeps the switches with the corrections. `#Default` clears both corrections and the trims.
 

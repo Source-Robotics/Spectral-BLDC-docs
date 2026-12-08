@@ -8,7 +8,7 @@ while an error is active.
 stateDiagram-v2
     [*] --> NotCalibrated: power-up, no saved calibration
     [*] --> Idle: power-up, saved calibration
-    NotCalibrated --> Calibration: #Cal
+    NotCalibrated --> Calibration: #Cal, parameter 97
     Calibration --> Idle: success, #Save
     Calibration --> NotCalibrated: a test fails
     Idle --> ControlMode: a setpoint
@@ -31,7 +31,16 @@ passing through idle; a fault is any of the errors on [Errors and recovery](erro
 | Voltage torque | applies a voltage on the q axis directly, without the current loop | `#Uq` | mV |
 | Open loop | turns the stator field at a set electrical speed without the encoder in the loop; the rotor follows it like a stepper. It applies the voltage `#Openv` (5000 mV by default), not a current: `#Ilim` does not apply, and a low-resistance motor draws far more than its limit | `#Openloop` | electrical speed |
 | Gripper | runs the gripper state machine: move to a jaw position with a speed and a current limit | `#Grippos`, Send_gripper_data_pack (with `#Gripper 1`) | 0 to 255 |
-| Calibration | the calibration routine, or the gripper calibration | `#Cal`, `#Gripcal` | — |
+| Calibration | the calibration routine, or the gripper calibration | `#Cal`, `#Gripcal`; from firmware 111 parameter 97 | — |
+
+From firmware 111 three parameters change how the modes behave; all are off by default:
+
+- **94**: in position and PD modes the setpoint keeps moving between two CAN frames
+  ([Smoother motion between commands](../05-setup/tuning.md#smoother-motion-between-commands));
+- **95**: the anti-cogging works in PD and torque modes too
+  ([In PD and torque modes](../05-setup/anti-cogging.md#in-pd-and-torque-modes));
+- **101**: a speed limit for PD and torque modes
+  ([A speed limit in torque and PD modes](../05-setup/tuning.md#a-speed-limit-in-torque-and-pd-modes)).
 
 ## Braking in idle
 

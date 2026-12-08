@@ -28,7 +28,7 @@ Send_Respond_State_of_Errors (bits numbered from the most significant).
 | `Vbus_error` | `Vbus error` | 0, 4 | the supply is below 9 V or above `#Vmax` (29 V after `#Default`); from firmware 109 a low supply is not checked in the first 500 ms after power-up |
 | `Driver_error` | `Drv error` | 0, 3 | the MOSFET driver reported a fault on its fault pin: undervoltage, thermal shutdown or overcurrent. `#Error` also prints `FAULT pin is LOW: the gate driver reports a fault` while the fault output is still active |
 | `Velocity_error` | `Velocity error` | 0, 2 | the measured speed exceeds 20,000,000 ticks/s (about 1220 revolutions per second), a fixed limit: a runaway or an encoder fault, not `#Vlimit` |
-| `Current_error` | `Current error` | 0, 1 | never in this firmware; reserved |
+| `Current_error` | `Current error` | 0, 1 | from firmware 111: the motor current stayed above parameter 96 for 2.5 ms (0 = off, the default); never before |
 | `ESTOP_error` | `Received ESTOP command` | 0, 0 | Send_ESTOP was received, or from firmware 110 `#Estop` over UART |
 | `Calibrated` (0) | `Not calibrated` | 1, 7 (1 = calibrated) | the motor has not been calibrated |
 | `Activated` | — | 1, 6 | the activated flag, not an error |
@@ -42,6 +42,6 @@ error), a timeout error (the driver's watchdog error: the CAN watchdog ran out) 
 ## Clearing
 
 `#Clear` and Send_Clear_Error clear every flag except `Calibrated` and go to idle; a flag whose cause persists is
-set again at once. While any flag is set the driver disables the motor, which coasts whatever `#Brake` says. The watchdog, E-stop and velocity errors clear and stay clear; the Vbus, encoder, driver and
+set again at once. While any flag is set the driver disables the motor, which coasts whatever `#Brake` says. The watchdog, E-stop, velocity and current errors clear and stay clear; the Vbus, encoder, driver and
 temperature errors come back until the cause is gone. Calibration clears the calibration error. A wrong product
 stays until the right firmware is flashed. Clearing a watchdog error also ends a watchdog hold or descend.

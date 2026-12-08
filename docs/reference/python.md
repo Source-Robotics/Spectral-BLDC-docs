@@ -25,7 +25,18 @@ The same release adds `Spectral_BLDC.helpers`, blocking functions that send a re
 control loop. The library's `examples` folder shows them at work: `parameters_and_status.py`, `capture.py`,
 `calibration_features.py`, `watchdog.py` and `sound.py`.
 
-The same release is stricter about what it sends and reads:
+Library 1.23 goes with firmware 111:
+
+- names for the new parameters: `PARAM_SETPOINT_FORWARD_MS` (94), `PARAM_COGGING_PD_TORQUE` (95),
+  `PARAM_OVERCURRENT_MA` (96), `PARAM_CALIBRATE` (97), `PARAM_OFFSET_CHECK` (98), `PARAM_OFFSET_FOUND` (99),
+  `PARAM_OFFSET_LEFT` (100) and `PARAM_SPEED_CAP` (101); older libraries set them by their numbers;
+- `helpers.calibrate_motor(motor)`, which calibrates over CAN. **The motor spins**
+  ([Calibrating over CAN](../05-setup/calibration.md#calibrating-over-can)). With `only=True` it runs the calibration
+  alone. `on_change` is called with the seconds and the new state at every step, and `timeout` is 300 s. It returns a
+  `CalibrationResult`: `ok`, `saved`, `calibrated`, `state` and `message`;
+- the example `calibrate_motor.py`, which spins the motor only with `--run`.
+
+Library 1.21 is stricter than 1.20 about what it sends and reads:
 
 - `Send_Parameter` takes the value itself. Parameters 8 to 16 and 20 are sent as floats
   (`Send_Parameter(16, 1500)` is 1500 mA); every other parameter takes a whole number, and anything else raises

@@ -32,9 +32,21 @@ pressing on them.
 If it has not found both ends within about 30 s it gives up, and the gripper stays uncalibrated. From firmware 110
 it also stays uncalibrated when the two ends lie less than 1000 ticks apart: the jaws did not travel.
 
-Check the result with `#Gripinfo` or the `gripper_calibrated` bit of Respond_Gripper_data_pack. From firmware 110
-parameter 93 gives the stroke between 0 and 255 in ticks, and 0 while the gripper is not calibrated. The motor
-itself must be calibrated (`#Cal`) and saved before that, once.
+Check the result with `#Gripinfo` or the `gripper_calibrated` bit of Respond_Gripper_data_pack.
+
+From firmware 111 the gripper reads "not calibrated" from the start of a calibration until it has ended well. So a host
+can wait for the bit:
+
+- **it ended well**: 1;
+- **it gave up** (30 s, or the jaws did not travel): it stays 0;
+- **it was cut short** by a command, idle or an error: what it was before.
+
+On firmware 110 and older the bit keeps the last calibration's 1 while a new one runs (known issue KI-21). There, wait
+until the jaws have stopped too.
+
+From firmware 110 parameter 93 gives the stroke between 0 and 255 in ticks, and 0 while the gripper is not calibrated.
+The motor itself must be calibrated (`#Cal`) and saved before that, once, before the gripper is assembled: in gripper
+mode the driver refuses [calibrating over CAN](../05-setup/calibration.md#calibrating-over-can).
 
 While the gripper calibrates, send only empty status polls. A 5-byte Send_gripper_data_pack, Send_Clear_Error
 or `#Clear` stops the calibration without a message. From firmware 110 the next calibration starts from its first

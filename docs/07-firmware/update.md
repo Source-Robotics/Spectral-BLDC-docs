@@ -31,10 +31,10 @@ which flashes an image over CAN (slcan or candleLight/gs_usb adapters) or over U
     pip install -r requirements.txt
 
     # over CAN with a CANvas (slcan) adapter on COM6, driver with board ID 0
-    python bl_flash.py --transport can --can-interface slcan --channel COM6 flash spectral-bldc-firmware-V109.bin --board 0 --erase-first
+    python bl_flash.py --transport can --can-interface slcan --channel COM6 flash spectral-bldc-firmware-V111.bin --board 0 --erase-first
 
     # over UART on COM7
-    python bl_flash.py --transport uart --port COM7 --baudrate 256000 flash spectral-bldc-firmware-V109.bin --board 0 --erase-first
+    python bl_flash.py --transport uart --port COM7 --baudrate 256000 flash spectral-bldc-firmware-V111.bin --board 0 --erase-first
     ```
 
 === "Linux"
@@ -43,10 +43,10 @@ which flashes an image over CAN (slcan or candleLight/gs_usb adapters) or over U
     pip install -r requirements.txt
 
     # over CAN with a CANvas (slcan) adapter, driver with board ID 0
-    python3 bl_flash.py --transport can --can-interface slcan --channel /dev/ttyACM0 flash spectral-bldc-firmware-V109.bin --board 0 --erase-first
+    python3 bl_flash.py --transport can --can-interface slcan --channel /dev/ttyACM0 flash spectral-bldc-firmware-V111.bin --board 0 --erase-first
 
     # over UART with the serial adapter
-    python3 bl_flash.py --transport uart --port /dev/ttyUSB0 --baudrate 256000 flash spectral-bldc-firmware-V109.bin --board 0 --erase-first
+    python3 bl_flash.py --transport uart --port /dev/ttyUSB0 --baudrate 256000 flash spectral-bldc-firmware-V111.bin --board 0 --erase-first
     ```
     Your user needs the `dialout` group for both ports ([Motor GUI: the port](../05-setup/motor-gui.md#opening-the-port)).
 
@@ -56,10 +56,10 @@ which flashes an image over CAN (slcan or candleLight/gs_usb adapters) or over U
     pip install -r requirements.txt
 
     # over CAN with a CANvas (slcan) adapter, driver with board ID 0; ls /dev/cu.usbmodem* gives the name
-    python3 bl_flash.py --transport can --can-interface slcan --channel /dev/cu.usbmodem1101 flash spectral-bldc-firmware-V109.bin --board 0 --erase-first
+    python3 bl_flash.py --transport can --can-interface slcan --channel /dev/cu.usbmodem1101 flash spectral-bldc-firmware-V111.bin --board 0 --erase-first
 
     # over UART with the serial adapter; ls /dev/cu.usbserial* gives the name
-    python3 bl_flash.py --transport uart --port /dev/cu.usbserial-0001 --baudrate 256000 flash spectral-bldc-firmware-V109.bin --board 0 --erase-first
+    python3 bl_flash.py --transport uart --port /dev/cu.usbserial-0001 --baudrate 256000 flash spectral-bldc-firmware-V111.bin --board 0 --erase-first
     ```
 
 The tool sends the reset command to the running firmware (`#Reset` over UART, Send_Reset over CAN), catches the

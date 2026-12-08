@@ -12,8 +12,29 @@ This page says what a driver keeps when it is updated to 109, what works at once
 [Updating through the bootloader](update.md) is how to flash it.
 
 There is no firmware 108 for the Spectral Micro: from 109 the Spectral Micro and STEPFOC share their version
-numbers, so a Spectral Micro goes from 107 straight to 109. The step from 109 to 110 is smaller:
-[From 109 to 110](#from-109-to-110).
+numbers, so a Spectral Micro goes from 107 straight to 109. The later steps are smaller:
+[from 110 to 111](#from-110-to-111) and [from 109 to 110](#from-109-to-110).
+
+## From 110 to 111
+
+We recommend 111 for everyone: it fixes a bug that could save wrong settings. A driver updated from 109 or 110 keeps
+everything it saved, and nothing has to be measured again. Two things are worth doing:
+
+- **Save once more.** A save with 110 or older could store a wrong value without any error. Check the settings, then
+  send `#Save` ([Saving the configuration](../05-setup/saving.md)).
+- **Calibrate again if the driver has behaved oddly** since a calibration on 109 or 110, where the motor can turn freely.
+  111 also checks the angle offset at the end of `#Cal`.
+
+What else changes:
+
+- **The new settings are off** (parameters 94, 95, 96 and 101). A driver updated to 111 moves as it did on 110.
+- **The anti-cogging current** no longer carries a steady error of about 4 mA.
+- **The gripper reads "not calibrated" while it calibrates.** A host that waits for the calibrated bit now waits until the
+  jaws have stopped ([Gripper mode](../06-operation/gripper-mode.md#calibrating-the-gripper)). Calibrate the gripper
+  after the update, as after every power-up.
+- **Calibration also runs over CAN** ([Calibrating over CAN](../05-setup/calibration.md#calibrating-over-can)).
+
+Going back to 110 was not tested.
 
 ## From 109 to 110
 

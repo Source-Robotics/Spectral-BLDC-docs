@@ -22,7 +22,8 @@ What this means in practice:
   STEPFOC.
 - **Calibration differs.** The Spectral Micro measures the motor's resistance and inductance and finds its pole
   pairs; STEPFOC cannot, so there the three values are entered from the motor's datasheet first. See
-  [Calibration](../05-setup/calibration.md).
+  [Calibration](../05-setup/calibration.md). On both, `#Cal` goes on to the encoder table and the anti-cogging from
+  firmware 109, and from 111 also to a check of the angle offset.
 - **The motor terminals differ.** U, V and W for the three phases, instead of A+, A−, B+, B− for the two coils of
   a stepper.
 - **The grippers differ.** The [SSG-48 gripper](https://docs.source-robotics.com/SSG48-gripper-docs/) is driven by

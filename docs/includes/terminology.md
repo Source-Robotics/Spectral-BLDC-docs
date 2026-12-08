@@ -12,7 +12,8 @@
 **Anti-cogging**
 :   A current added to the current setpoint, a function of the electrical angle, that cancels the motor's own
     torque ripple (the pull of its magnets towards the stator's teeth and the ripple of current-sensing errors).
-    Identified on the driver (`#Cogcal`, parameter 43; firmware 109 and newer).
+    Identified on the driver (`#Cogcal`, parameter 43; firmware 109 and newer). It works in velocity and position
+    modes, with parameter 95 also in PD and torque modes.
 
 **Back-EMF**
 :   The voltage a turning motor generates in its own windings, proportional to speed. It opposes the supply, limits
@@ -30,7 +31,8 @@
 **Calibration**
 :   The routine (`#Cal`) that checks the magnet and the supply, measures the motor's resistance and inductance,
     computes the current loop gains, spins the motor in open loop to find the pole pairs and the phase order, aligns
-    the encoder to the rotor field and measures Kt, KV and the flux linkage. Its result is kept with `#Save`.
+    the encoder to the rotor field and measures Kt, KV and the flux linkage. Its result is kept with `#Save`. From firmware 111 it also runs over CAN
+    (parameter 97).
 
 **CAN ID** (node ID)
 :   The address of the driver on the CAN bus, 0 to 13 (the field holds 0 to 15, but the bootloader reserves 14 and
@@ -144,6 +146,10 @@
 **Motor GUI**
 :   Source Robotics' browser tool for the driver: setup, calibration, tuning, plots and firmware updates over a
     serial or CAN adapter.
+
+**Offset check**
+:   The run after a calibration (firmware 111 and newer) that turns the motor at speed and corrects the angle offset
+    (parameter 98).
 
 **Open loop**
 :   Turning the stator field at a set electrical speed without the encoder in the loop, so that the rotor follows it

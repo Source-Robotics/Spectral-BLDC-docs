@@ -31,7 +31,21 @@ In error mode the LED does not flash: it stays on, as in the photo on the right.
 | Watchdog | `Watchdog error` | no motion command or answered request over CAN within the watchdog time (Send_Watchdog); what the motor does then is the watchdog's action, see [The watchdog](watchdog.md) | the host stopped sending; fix the host, then clear. See [The watchdog](#the-watchdog) |
 | Wrong product | `Wrong firmware for this board (product lock)` | from firmware 109: this board was calibrated by the other product (a STEPFOC firmware on a Spectral Micro, or the other way round), so the firmware drives nothing ([The product lock](diagnostics.md#the-product-lock)) | flash the right firmware; it does not clear otherwise |
 | Not calibrated | `Not calibrated` | the motor has not been calibrated since `#Default`, or the EEPROM is invalid | run `#Cal` and `#Save` |
-| Current | `Current error` | reserved; this firmware never raises it | — |
+| Current | `Current error` | from firmware 111: the motor current stayed above parameter 96, see [The overcurrent error](#the-overcurrent-error). Off by default; firmware 110 and older never raise it | find what pushes the current up, then clear |
+
+## The overcurrent error
+
+From firmware 111 the driver can stop itself when the motor current is too high. It is off until you set it.
+
+Parameter 96 is the threshold in mA, 0 to 3200; 0 switches it off. When the measured current stays above it for 2.5 ms,
+the driver stops with a current error. `#Clear` or Send_Clear_Error clears it.
+
+- Set it above the current limit, or normal motion trips it.
+- It is not saved: set it again after every start.
+- The driver does not check it in idle.
+
+!!! warning "After a trip the motor no longer holds"
+    Do not use it on a joint that would fall.
 
 ## Clearing
 

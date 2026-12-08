@@ -61,6 +61,8 @@ commands:
       starts the velocity integral from zero, so a release from a wound-up mode does not kick; one that follows
       position or velocity mode keeps it. The new setpoint, the mode change and the driver's wake-up reach the
       control loop together, so the first frame after Idle is followed.
+      From firmware 111 parameter 94 can keep the position setpoint moving at the speed feedforward until the next
+      frame ([Smoother motion between commands](../../05-setup/tuning.md#smoother-motion-between-commands)).
   IN_DATA_PACK_PD:
     name: Send_data_pack_PD
     group: motion
@@ -76,7 +78,8 @@ commands:
           - {bytes: "6-7", name: Current feedforward, type: signed 16-bit, meaning: mA}
     notes: >
       Firmware 106 and older wrote the speed into the feedforward instead of the PD loop's speed setpoint, so the
-      speed term had no effect; 107 fixed it.
+      speed term had no effect; 107 fixed it. From firmware 111 parameter 94 can keep the position setpoint moving at
+      the speed setpoint until the next frame.
   OUT_DATA_PACK_1:
     name: Respond_data_pack_1
     group: motion
@@ -230,7 +233,7 @@ commands:
       - {bytes: "0", bit: 4, name: vbus_error, type: bit, meaning: supply voltage outside the limits, _shared: true}
       - {bytes: "0", bit: 3, name: driver_error, type: bit, meaning: "the MOSFET driver reports undervoltage, thermal shutdown or overcurrent", _shared: true}
       - {bytes: "0", bit: 2, name: velocity_error, type: bit, meaning: speed over the limit, _shared: true}
-      - {bytes: "0", bit: 1, name: current_error, type: bit, meaning: reserved; never set by this firmware, _shared: true}
+      - {bytes: "0", bit: 1, name: current_error, type: bit, meaning: "from firmware 111: the motor current stayed above parameter 96 (off by default); never set before", _shared: true}
       - {bytes: "0", bit: 0, name: estop_error, type: bit, meaning: "Send_ESTOP was received (from firmware 110 also #Estop over UART)", _shared: true}
       - {bytes: "1", bit: 7, name: calibrated, type: bit, meaning: the motor is calibrated}
       - {bytes: "1", bit: 6, name: activated, type: bit, meaning: the controller is activated, _shared: true}
@@ -343,7 +346,8 @@ commands:
       and the watchdog fallback (settings block 2), the anti-cogging set with its mode and scale, and the encoder
       table with its on/off flag, parameter 56 and the current-sense zero trims, each block with its own checksum;
       of the two large blocks only the 16-byte pages that changed are written. From firmware 110 it also writes the
-      idle behaviour of Send_Settings (parameter 18). Not kept: the current loop bandwidth, and every parameter the
+      idle behaviour of Send_Settings (parameter 18). From firmware 111 it also writes parameters 95 and 101, and reads
+      everything back to make sure that it is stored. Not kept: the current loop bandwidth, and every parameter the
       parameter table marks as not kept. A drive
       stopped by the product lock writes nothing.
   IN_RESET:
@@ -431,7 +435,7 @@ commands:
     forms:
       - length: 5
         fields:
-          - {bytes: "0", name: Parameter, type: unsigned 8-bit, meaning: "the parameter number, 1-93"}
+          - {bytes: "0", name: Parameter, type: unsigned 8-bit, meaning: "the parameter number, 1-101"}
           - {bytes: "1-4", name: Value, type: signed 32-bit, meaning: "the new value, in the parameter's unit; for the gains, limits and Kt (8-16, 20) a float's bit pattern"}
     notes: >
       A data frame of another length, or a remote frame, is ignored and flagged as a wrong data length. It does
@@ -589,7 +593,8 @@ commands:
     description: >
       Starts the gripper calibration (the jaws find their end stops). Needed after every power-up. From firmware
       110 each end is read under a light push and positions 0 and 255 lie a few ticks inside the two ends; this
-      frame sent during a calibration starts it again from its first step. Parameter 93 gives the stroke found.
+      frame sent during a calibration starts it again from its first step. Parameter 93 gives the stroke found. From
+      firmware 111 the gripper reads "not calibrated" from this frame until the calibration has ended well.
   OUT_GRIPPER_DATA_PACK:
     name: Respond_Gripper_data_pack
     group: gripper
@@ -609,4 +614,4 @@ commands:
       - {bytes: "3", bit: 3, name: gripper_temperature_error, type: bit, meaning: the driver's temperature error, _shared: true}
       - {bytes: "3", bit: 2, name: gripper_timeout_error, type: bit, meaning: "the driver's watchdog error: the CAN watchdog ran out", _shared: true}
       - {bytes: "3", bit: 1, name: gripper_estop_error, type: bit, meaning: "", _shared: true}
-      - {bytes: "3", bit: 0, name: gripper_calibrated, type: bit, meaning: 1 calibrated, _shared: true}
+      - {bytes: "3", bit: 0, name: gripper_calibrated, type: bit, meaning: "1 calibrated; from firmware 111 it reads 0 while a gripper calibration runs", _shared: true}

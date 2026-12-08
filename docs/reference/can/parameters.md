@@ -1,7 +1,7 @@
 # Parameters and buffers
 
-From firmware 109 a setting that has no command of its own is a **parameter**: a number from 1 to 93 (89 in firmware
-109) behind one pair of commands, Send_Parameter (ID 36) to set it and Send_Get_Parameter (ID 37) to read it,
+From firmware 109 a setting that has no command of its own is a **parameter**: a number from 1 to 101 (89 in firmware
+109, 93 in 110) behind one pair of commands, Send_Parameter (ID 36) to set it and Send_Get_Parameter (ID 37) to read it,
 answered with Respond_Parameter (ID 38). The identifier has room for only 64 command IDs, so new settings no longer
 use them up.
 
@@ -16,6 +16,10 @@ Firmware 110 adds 90 to 93: the three settings that only UART could set before, 
 thermistor (91) and `#Gripper`, gripper mode (92), and the gripper's stroke (93, read only). The Spectral-BLDC
 library 1.22 names them (`PARAM_RSTINT`, `PARAM_THERMISTOR`, `PARAM_GRIPPER_MODE`, `PARAM_GRIPPER_STROKE`); 1.21
 sets and reads them by their numbers.
+
+Firmware 111 adds 94 to 101 and makes 61, the angle offset, writable. They calibrate over CAN (97 to 100) and change the
+motion (94, 95, 101) and the current error (96). All of them are off until you set them. The library 1.23 has their
+[names](../python.md). They were tested over CAN; with `#Par` over UART they were not.
 
 The **buffers** are the larger data a drive holds: a capture of three signals, a histogram, the anti-cogging set
 and the encoder table. Send_Buffer_Read (ID 41) reads them in 8-byte frames, Respond_Buffer_Data (ID 42) carries
@@ -82,13 +86,18 @@ Bit 0 is the least significant.
 | 14 | the position input filter is on (parameter 74 not 0) |
 | 15 | the velocity-integral deadband is on (parameter 75 not 0) |
 | 16-17 | parameter 56 (no effect on the Spectral Micro) |
+| 18 | the setpoint runs on between commands (parameter 94 not 0, firmware 111) |
+| 19 | the anti-cogging also works in PD and torque modes (parameter 95, firmware 111) |
 | 20 | a calibration is running |
 | 21 | the encoder table is being measured |
 | 22 | the anti-cogging is being identified |
 | 23 | the runs after a calibration are about to start |
 | 24 | sound is playing ([Sound](../../06-operation/sound.md)) |
+| 25 | the overcurrent error is on (parameter 96 not 0, firmware 111) |
+| 26 | the offset check is running (firmware 111) |
+| 27 | the speed limit of torque and PD modes is on (parameter 101 not 0, firmware 111) |
 
-Bits 18, 19 and 25 to 31 are 0.
+Bits 28 to 31 are 0.
 
 ## Reading the capture
 

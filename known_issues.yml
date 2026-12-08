@@ -22,9 +22,11 @@
 # 2026-11-13: checked against firmware 110 (commit 64c9dfb of the gripper-110 branch, before V110 was tagged): KI-7
 # and KI-13 are fixed in 110; the others are still there (110 changed only the gripper, the watchdog while idle,
 # brake or coast saved, `#Estop`, `#Close` during a calibration and parameters 90-93).
+# 2026-12-08: checked against firmware 111 (tag V111): KI-20 and KI-21 are new here and fixed in 111; the others are
+# still there.
 
 components:
-  firmware: {name: Spectral Micro firmware, version: "110"}
+  firmware: {name: Spectral Micro firmware, version: "111"}
   release_104: {name: Release 104, version: "the image of the GitHub release V104"}
 
 issues:
@@ -218,3 +220,25 @@ issues:
     title: "Encoder table and anti-cogging: running them"
     status: open
     since: 2026-11-08
+
+  - id: KI-20
+    component: firmware
+    summary: A save made while the driver holds a position, as `#Cal` does at its end, can keep part of an old value
+      without any error. After the next start a limit, a gain or the calibration can then be wrong.
+    workaround: Update to 111. On older firmware send `#Idle`, then `#Save` again, before you switch the driver off.
+    page: 05-setup/saving.md
+    title: Saving the configuration
+    status: fixed
+    fixed_in: "111: a save reads back what it stored and writes it again until it is right"
+    since: 2026-12-08
+
+  - id: KI-21
+    component: firmware
+    summary: During a second gripper calibration the gripper still reports "calibrated" from the first one, so a host that
+      waits for it goes on while the jaws are moving.
+    workaround: Update to 111. On older firmware wait until the jaws have stopped, not only for the calibrated bit.
+    page: 06-operation/gripper-mode.md#calibrating-the-gripper
+    title: "Gripper mode: calibrating"
+    status: fixed
+    fixed_in: "111: the gripper reads not calibrated from the start of a calibration until it has ended well"
+    since: 2026-12-08

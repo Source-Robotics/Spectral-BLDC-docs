@@ -386,6 +386,11 @@
     "lengths": [],
     "responds": []
    },
+   "PARAM_OVERCURRENT_MA": {
+    "empty": false,
+    "lengths": [],
+    "responds": []
+   },
    "PARAM_POLE_PAIRS": {
     "empty": false,
     "lengths": [],
@@ -451,6 +456,11 @@
     "lengths": [],
     "responds": []
    },
+   "PARAM_SETPOINT_FORWARD_MS": {
+    "empty": false,
+    "lengths": [],
+    "responds": []
+   },
    "PARAM_SOUND_AXIS": {
     "empty": false,
     "lengths": [],
@@ -462,6 +472,11 @@
     "responds": []
    },
    "PARAM_SOUND_STATE": {
+    "empty": false,
+    "lengths": [],
+    "responds": []
+   },
+   "PARAM_SPEED_CAP": {
     "empty": false,
     "lengths": [],
     "responds": []
@@ -956,7 +971,7 @@
     "name": "PARAM_HIST_SAMPLES"
    },
    {
-    "comment": "anti-cogging: 0 off, 1 harmonics, 2 table (velocity and position modes)",
+    "comment": "anti-cogging: 0 off, 1 harmonics, 2 table (velocity and position modes; PD and torque modes too with parameter 95)",
     "id": 37,
     "name": "PARAM_COGGING_MODE"
    },
@@ -1056,7 +1071,7 @@
     "name": "PARAM_ZERO_TRIM2"
    },
    {
-    "comment": "R the electrical offset, 0.1 deg electrical",
+    "comment": "the electrical offset, 0.1 deg electrical; written over CAN since firmware 111 (RAM, -3600 to 3600, reads back 0 to 3600). Refused during a calibration, and more than THETA_OFFSET_MAX_MOVE from the saved offset or from the one in use",
     "id": 61,
     "name": "PARAM_THETA_OFFSET"
    },
@@ -1176,9 +1191,49 @@
     "name": "PARAM_GRIPPER_MODE"
    },
    {
-    "comment": "R the gripper's stroke between positions 0 and 255, ticks; 0 = not calibrated since power-up",
+    "comment": "R the gripper's stroke between positions 0 and 255, ticks; 0 = not calibrated since power-up, and (from 111) while a calibration runs",
     "id": 93,
     "name": "PARAM_GRIPPER_STROKE"
+   },
+   {
+    "comment": "position and PD modes: between two setpoint commands the position setpoint runs on at the command's speed (the speed feedforward, in PD mode the speed setpoint) for this long at most, ms; 0 = it stands still until the next command. About 1.5 x the host's period: 6 for a host that sends at 250 Hz",
+    "id": 94,
+    "name": "PARAM_SETPOINT_FORWARD_MS"
+   },
+   {
+    "comment": "1: the anti-cogging current also in PD and torque modes; 0: velocity and position modes only. Never in a calibration, the encoder table or the watchdog's descend",
+    "id": 95,
+    "name": "PARAM_COGGING_PD_TORQUE"
+   },
+   {
+    "comment": "the current error: the measured current (the length of the d-q vector), mA, that stops the drive when it lasts OVERCURRENT_CONFIRM_LOOPS; 0 = no check",
+    "id": 96,
+    "name": "PARAM_OVERCURRENT_MA"
+   },
+   {
+    "comment": "the whole calibration over CAN, as #Cal. THE MOTOR SPINS, the shaft must be free. Write CALIBRATE_ALL or CALIBRATE_ONLY: only in idle, with no calibration running, no error latched but \"not calibrated\" and gripper mode off (parameter 92: an assembled gripper would hit its stops); 0 stops it. Read: CALIBRATE_*",
+    "id": 97,
+    "name": "PARAM_CALIBRATE"
+   },
+   {
+    "comment": "the back-EMF check of the electrical offset (offcheck.h), the shaft free. Write 1: only measure, 2: and correct the offset (RAM), 0: stop. Not in gripper mode, as 97. Read: OFFCHECK_*",
+    "id": 98,
+    "name": "PARAM_OFFSET_CHECK"
+   },
+   {
+    "comment": "R the offset error at the start of the last check, 0.1 deg electrical; + = the drive's angle is ahead of the rotor's: parameter 61 has to go down by it",
+    "id": 99,
+    "name": "PARAM_OFFSET_FOUND"
+   },
+   {
+    "comment": "R the offset error measured last: what is left after the correction",
+    "id": 100,
+    "name": "PARAM_OFFSET_LEFT"
+   },
+   {
+    "comment": "the speed limit of torque and PD modes, ticks/s: 0 = none, else SPEED_CAP_MIN to SPEED_CAP_MAX; saved by #Save. Nothing changes below it; beyond it the drive takes current away and brakes, with the speed loop's gains. The velocity limit (15) is the one of position and velocity modes",
+    "id": 101,
+    "name": "PARAM_SPEED_CAP"
    },
    {
     "comment": "write 1: identify the anti-cogging on the drive, 2: and save, 0: abort; read: COGCAL_*",
@@ -1272,7 +1327,7 @@
    }
   }
  },
- "commit": "38d210d2ca99",
+ "commit": "c64b24566592",
  "defaults": [
   {
    "after_default": "1111 in the EEPROM, not read back",
@@ -1299,7 +1354,7 @@
    "value": "1"
   },
   {
-   "after_default": "110",
+   "after_default": "111",
    "comment": "Software release",
    "name": "SOFTWARE_VERSION",
    "saved": "no: set by the firmware",
@@ -1596,6 +1651,14 @@
   },
   {
    "after_default": "0",
+   "comment": "ticks/s, the speed limit of torque and PD modes (parameter 101); 0 none",
+   "name": "speed_cap",
+   "saved": "yes",
+   "setting": true,
+   "value": "0"
+  },
+  {
+   "after_default": "0",
    "comment": "what the drive is built into: 0 none, 1 SSG-48, 11-33 MSG, 200-254 custom",
    "name": "tool_id",
    "saved": "yes",
@@ -1705,6 +1768,54 @@
    "saved": "no",
    "setting": true,
    "value": "0"
+  },
+  {
+   "after_default": "\u2014",
+   "comment": "parameter 94: how long the setpoint runs on after a command (0 = off)",
+   "name": "setpoint_forward_ms",
+   "saved": "no",
+   "setting": true,
+   "value": "0"
+  },
+  {
+   "after_default": "\u2014",
+   "comment": "the same in control loops",
+   "name": "setpoint_forward_loops",
+   "saved": "no",
+   "setting": false,
+   "value": "0"
+  },
+  {
+   "after_default": "\u2014",
+   "comment": "control loops since the last CAN position or PD command,",
+   "name": "setpoint_age",
+   "saved": "no",
+   "setting": false,
+   "value": "0xFFFF (SETPOINT_AGE_NONE)"
+  },
+  {
+   "after_default": "\u2014",
+   "comment": "how far the setpoint ran on in this loop, ticks (0 when it did not)",
+   "name": "setpoint_forward_last",
+   "saved": "no",
+   "setting": false,
+   "value": "0"
+  },
+  {
+   "after_default": "\u2014",
+   "comment": "parameter 96: the current error's threshold, mA (0 = off)",
+   "name": "overcurrent_mA",
+   "saved": "no",
+   "setting": true,
+   "value": "0"
+  },
+  {
+   "after_default": "\u2014",
+   "comment": "its square, which the control loop compares",
+   "name": "overcurrent_mA2",
+   "saved": "no",
+   "setting": false,
+   "value": "0.0f"
   },
   {
    "after_default": "\u2014",
@@ -1860,7 +1971,7 @@
   },
   {
    "after_default": "\u2014",
-   "comment": "We go past max current",
+   "comment": "The measured current stayed above parameter 96 (from 111; never set before)",
    "name": "Current_error",
    "saved": "no",
    "setting": false,
@@ -2707,7 +2818,7 @@
    "value": "0"
   }
  ],
- "tag": "V110",
+ "tag": "V111",
  "uart": {
   "accepted": [],
   "handlers": [
@@ -2963,7 +3074,7 @@
     "arg": "",
     "comment": "",
     "kind": "Action",
-    "mode": "idle",
+    "mode": "",
     "name": "Cal",
     "response": ""
    },
@@ -2971,7 +3082,7 @@
     "arg": "",
     "comment": "",
     "kind": "Action",
-    "mode": "idle",
+    "mode": "",
     "name": "Calonly",
     "response": ""
    },
@@ -3417,5 +3528,5 @@
    }
   ]
  },
- "version": "110"
+ "version": "111"
 }

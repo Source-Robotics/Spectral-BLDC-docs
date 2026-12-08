@@ -7,7 +7,7 @@ every step also gives the terminal command, for a terminal or for the console in
 2. [The serial terminal](terminal.md): the alternative — PuTTY, the PlatformIO monitor or the Arduino monitor,
    and the `#` commands.
 3. [Calibration](calibration.md): the factory defaults, then the run that measures the motor and finds its pole
-   pairs, phase order and constants.
+   pairs, phase order and constants; from firmware 111 also over CAN.
 4. [Encoder table and anti-cogging](anti-cogging.md): two corrections the driver can measure on itself after a
    calibration, how to run them and how to check them.
 5. [Current limit and loop tuning](tuning.md): the current limit for the motor, the loop gains if the defaults do

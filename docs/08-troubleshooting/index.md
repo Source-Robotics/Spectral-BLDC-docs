@@ -54,7 +54,9 @@ come back most:
 | `Open loop: Failed` | the rotor did not follow the open-loop field, or the pole pairs came out outside 1 to 49: a phase open, the shaft not free, the open-loop voltage (`#Openv`) too low for the motor |
 | `Commutation/alignment check failed!` | the motor did not respond to the commutation check: a phase open, `#Iqoffset` too low, a magnet that slips |
 | calibration succeeds, the motor then runs badly or in the wrong direction | the magnet slipped on the shaft; glue it and calibrate again |
-| after `Calibration success!` the motor turns slowly by itself for about a minute | the encoder table and the anti-cogging that follow a `#Cal`; let them finish, they save everything ([What follows the calibration](../05-setup/calibration.md#what-follows-the-calibration)) |
+| after `Calibration success!` the motor turns by itself for a minute or two | the encoder table, the offset check (faster, from firmware 111) and the anti-cogging that follow a `#Cal`; let them finish, they save everything ([What follows the calibration](../05-setup/calibration.md#what-follows-the-calibration)) |
+| a calibration over CAN does not start: parameter 97 does not read 1 | the driver refuses without an answer. It must run firmware 111, be idle, have no error except "not calibrated", and not be in gripper mode ([Calibrating over CAN](../05-setup/calibration.md#calibrating-over-can)) |
+| the driver is silent for about half a second at the end of a calibration | it is saving; wait |
 | the anti-cogging does not switch on (parameter 37 stays 0) | no set is identified for that form; run `#Cogcal save`. After an encoder table measured on its own the set is switched off until it is identified again ([Encoder table and anti-cogging](../05-setup/anti-cogging.md)) |
 | calibration succeeds but the LED stays on and `#Error` shows nothing | `#Info` shows `-1`, a value from an older release ([The check at power-up](../05-setup/saving.md#the-check-at-power-up)): `#Default`, calibrate again |
 
@@ -67,6 +69,9 @@ come back most:
 | weak torque | `#Ilim` low; the supply's current limit; a calibration run at a low supply voltage (the constants are off) |
 | the motor is hot | lower `#Ilim`, enable the thermistor; a gimbal motor held against a load at its current limit heats quickly |
 | it stops with a Vbus error when decelerating | the supply cannot absorb the returned energy; a different supply, or a brake resistor |
+| it stops with a current error | the current stayed above parameter 96 (off unless something sets it): raise it above the current limit, or find what loads the motor ([The overcurrent error](../06-operation/errors.md#the-overcurrent-error)) |
+| it passes the speed limit of torque and PD modes for a moment | normal: the limit brakes with `#Kpv` and `#Kiv` ([A speed limit in torque and PD modes](../05-setup/tuning.md#a-speed-limit-in-torque-and-pd-modes)) |
+| after a restart a limit, a gain or the calibration is wrong, though it was saved | a save on firmware 110 or older stored a wrong value (known issue KI-20): update to 111, set it again and save |
 | it stops with a velocity error | the measured speed passed the fixed limit of 20,000,000 ticks/s: an encoder fault or a slipping magnet, rarely a real runaway; `#Vlimit` does not change it |
 | it falls behind under a load | the torque limit: raise `#Ilim` within the motor's rating, or a bigger motor |
 | it holds position with a sawtooth noise | the position loop gain; the magnet distance |
@@ -91,7 +96,11 @@ cooling.
 
 ## After a firmware update
 
-`#Info` shows the new release. If the values look wrong or the LED stays on: `#Default`, `#Cal`, `#Save`. A release note says when an update clears the calibration. After an update to 109, calibrate again (`#Cal`) where the motor can turn freely; on an assembled SSG-48 apply its preset instead. [Upgrading from older firmware](../07-firmware/upgrading.md) says why and what else changes.
+`#Info` shows the new release. If the values look wrong or the LED stays on: `#Default`, `#Cal`, `#Save`. A release note says when an update clears the calibration.
+
+After an update from 107 or older, calibrate again (`#Cal`) where the motor can turn freely; on an assembled SSG-48 apply
+its preset instead. [Upgrading from older firmware](../07-firmware/upgrading.md) says why and what else changes. From 109
+or 110 to 111 nothing has to be run.
 
 A Vbus error right after power-up, cleared by `#Clear`, was the supply ramping up; from firmware 109 a low supply is
 not checked in the first 500 ms.

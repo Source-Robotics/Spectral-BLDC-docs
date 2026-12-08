@@ -14,6 +14,14 @@ columns:
   - {key: docs, title: Docs}
 
 rows:
+  - firmware: "111"
+    date: 2026-12-08
+    bootloader: required
+    stepfoc: "111"
+    python: "1.23 or newer (names for parameters 94 to 101, and a call that calibrates over CAN; 1.22 sets them by their numbers)"
+    motor_gui: "0.7.0 or newer (0.7.0 has no controls for parameters 94 to 101)"
+    pcb: v2.0
+    docs: "111"
   - firmware: "110"
     date: 2026-11-13
     bootloader: required

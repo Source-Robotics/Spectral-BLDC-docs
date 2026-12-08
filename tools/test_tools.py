@@ -339,6 +339,34 @@ dfl = {x["name"]: x for x in sync.defaults("    volatile int brake_coast = 1; //
 check("C4 a setting read into a local and mapped (brake or coast, firmware 110) is kept by Save; #Default gives the "
       "firmware's default", dfl["brake_coast"]["saved"] == "yes"
       and dfl["brake_coast"]["after_default"] == "1 (BRAKE_COAST_DEFAULT)", str(dfl))
+EEPROM_COPY_FIXTURE = """
+static void Load_calibration_from_eeprom()
+{
+  controller.theta_offset = readFloat(THETA_OFFSET);
+  controller.theta_offset_saved = controller.theta_offset;
+}
+void Write_config()
+{
+  controller.theta_offset_saved = controller.theta_offset;
+  writeFloat(THETA_OFFSET, controller.theta_offset_saved);
+}
+"""
+dfl = {x["name"]: x for x in sync.defaults("    volatile float theta_offset = 0.0f; // found by calibration\n"
+                                          "    volatile float overcurrent_mA2 = 0.0f; // its square\n",
+                                          EEPROM_COPY_FIXTURE, "", "", "controller.overcurrent_mA2 = value * value;", "")}
+check("C5 a value saved through a copy (the electrical offset, firmware 111) is kept by Save; a computed copy of a "
+      "setting is not a setting", dfl["theta_offset"]["saved"] == "yes" and not dfl["overcurrent_mA2"]["setting"], str(dfl))
+MODE_CALL_FIXTURE = """
+            else if (strcmp(command, "Gripcal") == 0)
+            {
+                Gripper_calibration_begin();
+                Serialport.println("Gripper calibration! ");
+            }
+"""
+sync.MODE_NAMES[7] = "gripper calibration"
+hs = sync.uart_handlers(MODE_CALL_FIXTURE)
+check("C6 a handler that enters its mode through a function (#Gripcal, firmware 111) keeps its mode",
+      hs[0]["mode"] == "gripper calibration" and hs[0]["kind"] == "Action", str(hs))
 
 # ---------------------------------------------------------------- E. the figures hook
 fig = load_module("figures_hook", ROOT / "hooks" / "figures.py")

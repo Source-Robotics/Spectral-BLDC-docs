@@ -78,6 +78,12 @@ From firmware 109 a host can also:
 - record signals inside the control loop and read them with Send_Buffer_Read (ID 41)
   ([Status and diagnostics](diagnostics.md)).
 
+From firmware 111 it can also:
+
+- calibrate the motor ([Calibrating over CAN](../05-setup/calibration.md#calibrating-over-can));
+- make the motion between two frames smoother
+  ([Smoother motion between commands](../05-setup/tuning.md#smoother-motion-between-commands)).
+
 ## From a PC
 
 The [CANvas adapter](https://source-robotics.com/products/canvas-usb-to-can-adapter) shows up as a serial port and

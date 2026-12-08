@@ -14,7 +14,7 @@
 # scope.cpp, encal.cpp, cogcal.cpp, sound.cpp, EEPROM.cpp) at tag V109. The Spectral Micro has the STEPFOC's
 # parameters except 66-72 (the loop-time sections and register paths of the STEPFOC), and two of its own, 88 and 89
 # (a current-sampling diagnostic); some defaults and ranges differ (a 5000 Hz control loop). Parameter 18 and 90 to 93
-# (firmware 110) were checked at commit 64c9dfb of the gripper-110 branch, before V110 was tagged.
+# (firmware 110) were checked at commit 64c9dfb of the gripper-110 branch, before V110 was tagged; 61 and 94 to 101 (firmware 111) at tag V111.
 
 groups:
   watchdog:
@@ -32,6 +32,12 @@ groups:
       the product stamp, stays read only.
   motor:
     title: The motor
+  calibration:
+    title: Calibration over CAN
+    intro: >
+      From firmware 111. **97 and 98 spin the motor several turns: only with the shaft free, never on an assembled
+      robot or gripper.** [Calibrating over CAN](../../05-setup/calibration.md#calibrating-over-can) has the steps
+      and what each result means.
   current:
     title: Current sensing and the current loop
     intro: >
@@ -48,7 +54,7 @@ groups:
     intro: >
       The signal numbers: 0 none, 1 measured Iq (mA), 2 measured Id (mA), 3 Iq setpoint with the anti-cogging (mA),
       4 speed (ticks/s, saturates at ±32767), 5 speed ÷ 16, 6 position (ticks, the low 16 bits), 7 position error
-      (ticks), 8 electrical angle (0-16383 per electrical turn, from the encoder alone), 9 encoder (0-16383 per
+      (ticks; from firmware 111 with the part parameter 94 adds), 8 electrical angle (0-16383 per electrical turn, from the encoder alone), 9 encoder (0-16383 per
       motor turn), 10 Vbus (10 mV), 11 and 12 the two current-sense readings (counts after the zero), 13 the
       control interrupt's time (µs), 14 the anti-cogging feedforward (mA), 15 the Iq setpoint without the
       anti-cogging (mA), 16 the Uq setpoint (mV), 17 and 18 the d and q voltage the output transform received (mV).
@@ -243,6 +249,47 @@ params:
     saved: yes, with the calibration
     description: The motor's pole pairs, the same value as `#PP`. Calibration finds them.
 
+  # ------------------------------------------------------------ calibration over CAN
+  PARAM_CALIBRATE:
+    group: calibration
+    access: run
+    value: >
+      Write 1001 the whole calibration, as `#Cal`; 1002 the calibration alone, as `#Calonly`; 0 stop. Read 0 none since
+      power-up; running: 1 the motor, 2 the encoder table, 3 the offset check, 4 the anti-cogging; ended: 5 done and
+      saved, 6 done and not saved, 10 stopped; failed: 12 magnet, 13 supply voltage, 14 resistance, 15
+      inductance, 16 the motor did not turn as it should, 20 the encoder table, 21 the offset check, 22 the
+      anti-cogging, 23 another command came first
+    saved: the result, when started with 1001
+    description: >
+      Calibrates the motor over CAN. **The motor spins several turns.** A start is refused, without an answer, unless
+      the driver is idle, gripper mode is off and there is no error other than "not calibrated". A refused start leaves
+      the last result here. It also shows a calibration started with `#Cal`. Added in firmware 111.
+  PARAM_OFFSET_CHECK:
+    group: calibration
+    access: run
+    value: >
+      Write 1 measure, 2 measure and correct, 0 stop. Read 0 idle, 1 running, 3 done, 4 aborted (another command came
+      first), 5 failed (an error, or not calibrated), 6 failed (the motor did not reach its speed, or gave too little
+      voltage to measure), 7 rejected (over 45° electrical, or the corrections did not help)
+    saved: "no; after 2, Save keeps the corrected offset"
+    description: >
+      Checks the electrical offset on its own. **The motor spins several turns.** Refused in gripper mode and during a
+      calibration. 4 to 7 leave the offset as it was. Added in firmware 111.
+  PARAM_OFFSET_FOUND:
+    group: calibration
+    access: r
+    value: 0.1° electrical
+    saved: "no"
+    description: >
+      The error of the electrical offset at the start of the last check. Positive: parameter 61 has to go down by it.
+      Added in firmware 111.
+  PARAM_OFFSET_LEFT:
+    group: calibration
+    access: r
+    value: 0.1° electrical
+    saved: "no"
+    description: The error measured last, so what is left after a correction. Added in firmware 111.
+
   # ------------------------------------------------------------ current sensing and the current loop
   PARAM_SENSE1_OFFSET:
     group: current
@@ -339,10 +386,23 @@ params:
     description: The d-axis current setpoint, as `#Id`. It makes no torque, only more current in the coils.
   PARAM_THETA_OFFSET:
     group: current
-    access: r
-    value: 0.1° electrical
+    access: rw
+    value: >
+      0.1° electrical, -3600 to 3600; it reads back as 0 to 3600, so -50 comes back as 3550. Refused: during a
+      calibration and the runs after it, or more than 300 (30°) from the saved offset or from the one in use
     saved: yes, with the calibration
-    description: The electrical offset between the encoder and the motor, found by calibration (`#Offset` in rad).
+    description: >
+      The electrical offset between the encoder and the motor, found by calibration (`#Offset` in rad). From firmware
+      111 it can be written, to correct a joint that cannot be calibrated in place; before, it was read only.
+  PARAM_OVERCURRENT_MA:
+    group: current
+    access: rw
+    value: "mA, 0-3200 (outside: refused), 0 = off. Default 0"
+    saved: "no: off after every start"
+    description: >
+      The overcurrent error: the driver stops with a current error when the motor current stays above this for 2.5 ms.
+      The motor then no longer holds ([The overcurrent error](../../06-operation/errors.md#the-overcurrent-error)).
+      Added in firmware 111.
   PARAM_COMM_DELAY_US:
     group: current
     access: rw
@@ -408,6 +468,27 @@ params:
       Position mode: the velocity integral sees the position error less this band, so a holding motor stops
       pushing against a small error. It trades holding current for accuracy.
 
+  PARAM_SETPOINT_FORWARD_MS:
+    group: speed
+    access: rw
+    value: "ms, 0-100 (outside: refused), 0 = off. Default 0"
+    saved: "no: off after every start"
+    description: >
+      Position and PD modes over CAN: between two commands the position setpoint runs on at the speed sent with the
+      last one, for at most this long
+      ([Smoother motion between commands](../../05-setup/tuning.md#smoother-motion-between-commands)). Added in
+      firmware 111.
+  PARAM_SPEED_CAP:
+    group: speed
+    access: rw
+    value: "ticks/s, 2000-2000000, or 0 = off (anything else: refused). Default 0"
+    saved: yes, settings block 2
+    description: >
+      A speed limit for torque (current) and PD modes. It works with the gains Kpv and Kiv, and a motor can pass it
+      for a moment: it is not a safety function
+      ([A speed limit in torque and PD modes](../../05-setup/tuning.md#a-speed-limit-in-torque-and-pd-modes)). Added
+      in firmware 111.
+
   # ------------------------------------------------------------ anti-cogging
   PARAM_COGGING_MODE:
     group: cogging
@@ -415,14 +496,23 @@ params:
     value: "0 off, 1 harmonics, 2 table. Default 0"
     saved: yes, anti-cogging block
     description: >
-      Which form of the stored anti-cogging is added to the current setpoint in velocity and position modes. 1 or
-      2 is refused while the stored set holds nothing for that form: read it back.
+      Which form of the stored anti-cogging is added to the current setpoint in velocity and position modes (in PD
+      and torque modes too with parameter 95). 1 or 2 is refused while the stored set holds nothing for that form:
+      read it back.
   PARAM_COGGING_SCALE:
     group: cogging
     access: rw
     value: "percent, 0-200 (clamped). Default 100"
     saved: yes, anti-cogging block
     description: How much of the stored anti-cogging is applied.
+  PARAM_COGGING_PD_TORQUE:
+    group: cogging
+    access: rw
+    value: "0 or 1 (anything else: refused). Default 0"
+    saved: yes, anti-cogging block
+    description: >
+      1 applies the anti-cogging in PD and torque (current) modes too. It does nothing while the anti-cogging is off
+      (parameter 37 = 0) or not identified, which `#Cal` does. Added in firmware 111.
   PARAM_COGCAL:
     group: cogging
     access: run
@@ -436,7 +526,7 @@ params:
     description: >
       The anti-cogging identification on the drive: one motor turn forward and one back in velocity mode at the
       speed of 44. The shaft must be free to turn. A command from a host or an error aborts it. On the Spectral
-      Micro 4 and 5 identify like 1 and 2 (the trim step is skipped); not yet tested on its bench.
+      Micro 4 and 5 identify like 1 and 2 (the trim step is skipped).
   PARAM_COGCAL_SPEED:
     group: cogging
     access: rw
@@ -458,7 +548,7 @@ params:
       Write 0 abort, 1 measure and use, 2 measure, use and save, 3 then the anti-cogging and save all. Read 0 idle,
       1 turning forward, 2 turning backward, 3 done (in use), 4 aborted, 5 failed (an error, or not calibrated), 6
       failed (the rotor did not follow the field), 7 rejected (over 4° peak to peak, or an offset move over 60°
-      electrical)
+      electrical), 8 in a calibration: the table is in use, but the offset check after it failed (firmware 111)
     saved: the table, when started with 2 or 3
     description: >
       Measures the encoder table: the field turns the rotor open loop one shaft turn forward and one back at 2048
@@ -655,7 +745,7 @@ params:
   PARAM_GRIPPER_STROKE:
     group: status
     access: r
-    value: ticks; 0 while the gripper is not calibrated since power-up
+    value: "ticks; 0 while the gripper is not calibrated since power-up, and from firmware 111 while it calibrates"
     saved: "no: the gripper calibrates after every power-up"
     description: >
       The gripper's stroke between positions 0 and 255, from its last calibration

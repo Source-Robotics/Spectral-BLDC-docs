@@ -1,7 +1,8 @@
 # Over UART
 
 The serial port is the interactive way to use the driver: you type a command, the driver answers in text. It is
-the only way to calibrate, and the quickest way to try a setting. For real-time control of several motors use CAN.
+the quickest way to calibrate (before firmware 111 the only one) and to try a setting. For real-time control of several
+motors use CAN.
 
 ## The protocol
 
