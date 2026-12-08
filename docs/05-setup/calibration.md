@@ -325,7 +325,7 @@ degrees:
   ([Upgrading from older firmware](../07-firmware/upgrading.md)).
 - After a firmware update that clears the calibration (a release note says so when it does).
 - When a driver has behaved oddly since a calibration with firmware 109 or 110: its save could store a wrong value
-  ([Saving the configuration](saving.md)). Update to 111 first.
+  ([Saving the configuration](saving.md)). Update to 111 first, and calibrate only where the motor can turn freely.
 
 A calibration that reports success but a motor that runs badly afterwards usually means the magnet moved on the
 shaft between calibration and use: fix the magnet and calibrate again.
